@@ -19,7 +19,7 @@ function fixture(respond){
   elements.poQty.value='1';elements.poCost.value='45';elements.poCategory.value='Other';
   const db={auth:{getSession:async()=>({data:{session:{user:{id:'user'}}}})},from(table){
     const request={table,filters:{},orders:[]};calls.push(request);
-    const builder={select(fields,options){request.fields=fields;request.options=options;return builder},eq(k,v){request.filters[k]=v;return builder},order(k){request.orders.push(k);return builder},range(a,b){request.range=[a,b];return builder},then(resolve,reject){return Promise.resolve().then(()=>respond(request)).then(resolve,reject)}};
+    const builder={select(fields,options){request.fields=fields;request.options=options;return builder},eq(k,v){request.filters[k]=v;return builder},is(k,v){request.filters[k]=v;return builder},order(k){request.orders.push(k);return builder},range(a,b){request.range=[a,b];return builder},then(resolve,reject){return Promise.resolve().then(()=>table==='inventory_tracker_vehicles'?{data:[],count:0}:respond(request)).then(resolve,reject)}};
     return builder;
   }};
   const window={BUSINESS_WEB_CENTER_SUPABASE:{url:'fictional',publishableKey:'fictional'},supabase:{},getBusinessSupabaseClient:()=>db};
@@ -45,8 +45,8 @@ test('PO suggestions use the current branch tracker names, including zero-stock 
 test('both a tracker material and any custom item remain addable without changing prices or stock',async()=>{
   const f=fixture(responses([material('1','Liha 120')]));await f.api.load();
   for(const name of ['Liha 120','Custom supplier item - large','PTN-OLD-001']){f.elements.poItem.value=name;f.api.addLine()}
-  assert.deepEqual(JSON.parse(JSON.stringify(f.api.lines)),['Liha 120','Custom supplier item - large','PTN-OLD-001'].map(description=>({description,quantity:1,unit_cost:45,category:'Other'})));
-  assert.equal(f.alerts.length,0);assert.ok(f.calls.every(q=>['purchase_orders','inventory_tracker_materials'].includes(q.table)));
+  assert.deepEqual(JSON.parse(JSON.stringify(f.api.lines)),['Liha 120','Custom supplier item - large','PTN-OLD-001'].map(description=>({description,quantity:1,unit_cost:45,category:'Other',destination_kind:'general'})));
+  assert.equal(f.alerts.length,0);assert.ok(f.calls.every(q=>['purchase_orders','inventory_tracker_materials','inventory_tracker_vehicles'].includes(q.table)));
 });
 
 test('suggestions use option values safely, without interpreting material names as HTML',async()=>{
@@ -89,5 +89,5 @@ test('empty tracker stays free-text and does not fall back to the old SKU list',
 });
 
 test('the PO update is versioned and cached with the app shell',()=>{
-  for(const file of ['index.html','sw.js'])assert.match(fs.readFileSync(path.join(root,file),'utf8'),/purchase-orders-online\.js\?v=20261126-tracker-receive/);
+  for(const file of ['index.html','sw.js'])assert.match(fs.readFileSync(path.join(root,file),'utf8'),/purchase-orders-online\.js\?v=20261130-connected/);
 });

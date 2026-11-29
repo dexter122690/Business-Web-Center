@@ -184,6 +184,7 @@
        it derives those values from the locked invoice and submitted lines. */
     delete payload.total_amount;delete payload.amount_paid;delete payload.status;delete payload.created_by;
     payload.pms=x.pms;
+    if(x.tracker)Object.assign(payload,x.tracker);
     return payload;
   }
   async function syncOfflineQueue(){
@@ -217,6 +218,7 @@
       try{x.pms=window.BwcPmsForm.collect(x)}catch(error){alert(error.message);return}
     }
     if(x.isNewInvoice){
+      if(window.BwcInvoiceTracker){try{x.tracker=await window.BwcInvoiceTracker.collect(x)}catch(error){alert(error.message);return}}
       if(!window.BwcInvoiceOffline){alert('Safe invoice saving is not ready. Reload BWC while online; your form has not been cleared.');return}
       try{var queued=await window.BwcInvoiceOffline.saveNew(x);resetInvoice();setInvoiceFormMode(false);show('invoices');message(queued.invoice.number+' saved on this device. See the upload status above; its permanent invoice number is assigned after upload.');if(window.BwcInvoiceSaveActions)window.BwcInvoiceSaveActions.queued(printTicket,queued);syncOfflineQueue()}catch(error){message(error.message);alert(error.message)}return;
     }
@@ -227,6 +229,7 @@ message('Saving invoice securely…');var savedInvoiceNumber=null;try{
       var saved;
       if(x.remoteId){
         saveStep='the invoice and line items transaction';
+        if(window.BwcInvoiceTracker)x.tracker=await window.BwcInvoiceTracker.collect(x);
         var updated=await db.rpc('update_invoice_with_lines',{p_invoice_id:x.remoteId,p_branch_id:localStorage.getItem('bwc-active-branch'),p_payload:invoiceEditPayload(x),p_services:x.services.map(function(s){return {service_name:s.n,service_detail:s.d||null,amount:Number(s.a||0)}}),p_parts:x.parts.map(function(p){return {part_name:p.n,quantity:Number(p.q||0),unit_price:Number(p.p||0)}})});
         if(updated.error)throw new Error(updated.error.message);
         var result=updated.data||{};saved={id:x.remoteId,invoice_number:result.invoice_number};
@@ -278,6 +281,7 @@ message('Saving invoice securely…');var savedInvoiceNumber=null;try{
      changing the familiar editor so the payment workflow appears only when an
      existing online invoice is being edited. */
   function setInvoiceFormMode(editing){
+    if(window.BwcInvoiceTracker)setTimeout(function(){var item=editing&&inv.find(function(i){return i.id===edit});window.BwcInvoiceTracker.start(item&&item.remoteId||null)},0);
     var form=document.querySelector('#invoices .invoice-grid > .card');
     if(!form)return;
     var mode=form.querySelector('.k'),title=form.querySelector('h2'),save=form.querySelector('button[onclick*="createInvoice"]');

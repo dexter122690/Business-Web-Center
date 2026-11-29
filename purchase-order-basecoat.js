@@ -1,0 +1,25 @@
+/* Shared PO basecoat fields; the server owns destination validation and writes. */
+(function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.BWCPurchaseBasecoat=api})(typeof window!=='undefined'?window:null,function(root){
+ 'use strict';
+ function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function volume(q,unit){var ml=Number(q)*(unit==='L'?1000:1);if(!Number.isFinite(ml)||ml<=0||ml>999999999||Math.abs(ml-Math.round(ml))>0.00001)throw Error('Enter basecoat in whole mL, or liters with up to three decimal places.');return Math.round(ml)}
+ function amount(v){var n=Number(v);if(v==null||v===''||!Number.isFinite(n)||n<0||n>999999999||Math.abs(n*100-Math.round(n*100))>0.00001)throw Error('Enter the total purchase cost with up to two decimal places.');return Math.round(n*100)/100}
+ function unitOptions(units,selected){return '<option value="">Choose unit / plate</option>'+units.map(function(u){return '<option value="'+esc(u.id)+'"'+(u.id===selected?' selected':'')+'>'+esc(u.vehicle_name)+' · '+esc(u.plate_number)+'</option>'}).join('')}
+ function makeLine(values,units){var unit=units.find(function(u){return u.id===values.vehicle_id});if(!unit)throw Error('Choose an active Inventory Tracker unit from this branch.');var ml=volume(values.quantity,values.measure),cost=amount(values.cost),mix=String(values.mix||'').trim().slice(0,300);return {destination_kind:'basecoat',vehicle_id:unit.id,basecoat_ml:ml,mix_reference:mix,description:'Basecoat — premixed · '+ml+' mL · '+unit.vehicle_name+' / '+unit.plate_number+(mix?' · '+mix:''),category:'Parts & Materials',quantity:1,unit_cost:cost}}
+ function mount(units){
+  if(root.localStorage.getItem('bwc-active-business')!=='ce3d6ecf-239e-4b27-a1f6-0ce7ddd16875')return;
+  var doc=root.document,item=doc.getElementById('poItem');if(!item)return;
+  if(!doc.getElementById('poDestination')){
+   var label=doc.createElement('label');label.textContent='Item destination';label.innerHTML+='<select id="poDestination"><option value="general">Regular material → General Inventory</option><option value="basecoat">Basecoat — premixed / specific unit</option></select>';item.closest('label').before(label);
+   var fields=doc.createElement('div');fields.id='poBasecoatFields';fields.style.cssText='grid-column:1/-1';fields.hidden=true;
+   fields.innerHTML='<div class="formgrid"><label>Unit / plate<select id="poBasecoatUnit"></select></label><label>Color / mix reference<input id="poMix" maxlength="300"></label><label>Measure<select id="poMeasure"><option value="L">L</option><option value="mL">mL</option></select></label></div><p class="muted">Reserved for this vehicle on Receive. Enter the total cost of the quantity purchased. Record actual consumption separately in Inventory Tracker.</p>';
+   item.closest('.formgrid').appendChild(fields);
+   doc.getElementById('poDestination').onchange=function(){var base=this.value==='basecoat';fields.hidden=!base;item.readOnly=base;item.value=base?'Basecoat — premixed':'';doc.getElementById('poQty').step=base?'0.001':'0.01';doc.getElementById('poCost').closest('label').firstChild.nodeValue=base?'Total purchase cost (PHP)':'Unit cost (PHP)';};
+  }
+  var select=doc.getElementById('poBasecoatUnit'),old=select.value;select.innerHTML=unitOptions(units,old);
+ }
+ function collect(units){var d=root.document;if(!d.getElementById('poDestination')||d.getElementById('poDestination').value!=='basecoat')return null;return makeLine({vehicle_id:d.getElementById('poBasecoatUnit').value,quantity:d.getElementById('poQty').value,measure:d.getElementById('poMeasure').value,cost:d.getElementById('poCost').value,mix:d.getElementById('poMix').value},units)}
+ function fill(line){var d=root.document,destination=d.getElementById('poDestination');if(destination){destination.value=line.destination_kind||'general';destination.onchange();d.getElementById('poBasecoatUnit').value=line.vehicle_id||'';d.getElementById('poMix').value=line.mix_reference||'';d.getElementById('poMeasure').value='L';}d.getElementById('poItem').value=line.description;d.getElementById('poQty').value=line.destination_kind==='basecoat'?line.basecoat_ml/1000:line.quantity;d.getElementById('poCost').value=line.unit_cost;d.getElementById('poCategory').value=line.category;}
+ function receiptRow(line,index,units){return '<fieldset data-po-stock-row="'+index+'" style="border:1px solid #eaded8;border-radius:9px;padding:14px;margin:12px 0"><legend><b>Basecoat — specific unit</b></legend><p>'+esc(line.basecoat_ml)+' mL · Total PHP '+Number(line.unit_cost).toFixed(2)+' · '+esc(line.mix_reference)+'</p><label>Unit / plate<select data-po-basecoat-unit required>'+unitOptions(units,line.vehicle_id)+'</select></label><p>Reserved for this vehicle only. No General Inventory addition and no consumed cost yet.</p></fieldset>'}
+ return {volume:volume,amount:amount,makeLine:makeLine,mount:mount,collect:collect,fill:fill,unitOptions:unitOptions,receiptRow:receiptRow};
+});

@@ -80,5 +80,5 @@ test('actual Create invoice handler arms print only after durable save and form 
 test('create acknowledgement uses the guarded direct reader; no automatic print call is introduced',()=>{
  const online=read('invoice-online.js'),actions=read('invoice-save-actions.js');assert.match(online,/readInvoiceForOpen\(db,scope.businessId,scope.branchId,id\)/);assert.match(online,/BwcInvoiceSaveActions\.confirmed\(receipt\)/);
  assert.match(actions,/button\.onclick=controller\.print/);assert.match(actions,/button\.disabled=!state.enabled/);assert.doesNotMatch(online,/window\.printInvoice\(/);
- for(const name of ['invoice-save-actions.js','invoice-online.js','invoice-payment-print.js'])assert.ok(read('index.html').includes(name+'?v=20261125-print-after-save'));
+ for(const name of ['invoice-save-actions.js','invoice-online.js','invoice-payment-print.js'])assert.ok(read('index.html').includes(name+'?v='+(name==='invoice-online.js'?'20261130-connected':'20261125-print-after-save')));
 });

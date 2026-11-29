@@ -11,7 +11,7 @@ function fixture(options={}){
     if(name==='purchase_order_receive_preview')return {data:{order:{...copy(order),status},revision:'revision',materials:copy(materials)}};
     if(name==='receive_purchase_order_to_tracker'){posted++;status='Received';return {data:{ok:true,po_number:'3',receipt_number:args.p_receipt_number,expense_count:1,stock_line_count:1,expense_only_count:0}}}
     throw Error('Unexpected RPC');
-  },from(table){const b={select(){return b},eq(){return b},order(){return b},range(){return b},then(resolve){return Promise.resolve({data:[],count:0}).then(resolve)}};return b}};
+  },from(table){const b={select(){return b},eq(){return b},is(){return b},order(){return b},range(){return b},then(resolve){return Promise.resolve({data:[],count:0}).then(resolve)}};return b}};
   const window={testReceipt:async order=>{prompts.push(copy(order));if(options.onPrompt)options.onPrompt(storage);return options.cancel?null:{receipt_number:options.receipt===undefined?'  OR-00123  ':options.receipt,lines:[{item_id:'line-1',material_id:'mat-1',material_name:'Liha 120',stock_unit:'1PC',quantity:5}]}}};
   const document={getElementById(){return null},addEventListener(){},dispatchEvent(e){events.push(e)}};
   const exposed=source.replace(/\}\)\(\);\s*$/,`window.qa={receive,receiptRows,receiptChoices,ready(client,rows){db=client;orders=rows;online=true;businessId='business';userId='user';requestReceipt=window.testReceipt}};})();`);

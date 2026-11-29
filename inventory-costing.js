@@ -34,7 +34,10 @@
     rows.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})});
     var coat=data.basecoat||null;
     if(coat&&(coat.vehicle_id!==(data.vehicle&&data.vehicle.id)||coat.business_id!==data.business_id||coat.branch_id!==data.branch_id||!coat.revision||!['L','mL'].includes(coat.measure_unit)||num(coat.quantity)<=0||num(coat.amount)<0))throw new Error('The saved base coat does not match this unit. Refresh before recording.');
-    return {data:data,rows:rows,used:rows.filter(function(r){return r.used}),unknown:unknown,basecoat:coat,materialsTotal:totalCents/100,total:totalCents/100+(coat?num(coat.amount):0),
+    var batches=data.basecoat_batches||[],poCoatTotal=0;
+    if(!Array.isArray(batches))throw Error('Basecoat batches could not be verified.');
+    var batchIds=new Set();batches.forEach(function(b){if(!b.id||batchIds.has(b.id)||b.vehicle_id!==(data.vehicle&&data.vehicle.id)||b.business_id!==data.business_id||b.branch_id!==data.branch_id||num(b.used_ml)<0||num(b.used_ml)>num(b.volume_ml)||num(b.used_cost)<0||num(b.used_cost)>num(b.purchase_cost))throw Error('Basecoat batch does not match this unit.');batchIds.add(b.id);poCoatTotal+=num(b.used_cost);});
+    return {poBasecoatTotal:poCoatTotal,batches:batches,data:data,rows:rows,used:rows.filter(function(r){return r.used}),unknown:unknown,basecoat:coat,materialsTotal:totalCents/100,total:totalCents/100+(coat?num(coat.amount):0)+poCoatTotal,
       quantities:Object.keys(units).map(function(u){return qty(units[u]/100)+' '+u}).join(' · ')};
   }
   async function read(context){
@@ -107,11 +110,13 @@
     });
     var materialsTotal=num(Number(total)/100);
     if(report.basecoat)total+=scaled(report.basecoat.amount,100);
+    total+=scaled(report.poBasecoatTotal||0,100);
     return {rows:rows,materialsTotal:materialsTotal,total:num(Number(total)/100),missing:missing,unresolved:unresolved,incomplete:!!(missing||unresolved),unavailable:!!report.referenceError};
   }
   function archivePriceHTML(report){
     var estimate=archivePriceModel(report),label=estimate.incomplete?'Priced subtotal · incomplete':'Total materials cost · current-price estimate';
     var rows=estimate.rows.map(function(r){return '<tr data-ic-estimate-material="'+esc(r.id)+'"><th scope="row">'+esc(r.name)+'<small>'+esc(r.issue||r.source)+'</small></th><td>'+(r.quantity===null?'Needs review':qty(r.quantity))+'</td><td>'+(estimate.unavailable?'Unavailable':r.price===null?'Price not set':money(r.price,4)+'<small>per '+esc(r.unit)+'</small>')+'</td><td><b>'+(estimate.unavailable?'Unavailable':r.cost===null?'Not included':money(r.cost))+'</b></td></tr>';}).join('');
+    (report.batches||[]).forEach(function(b){if(num(b.used_ml)>0)rows+='<tr><th scope="row">Basecoat · PO '+esc(b.po_number)+'<small>Saved purchase cost; not repriced</small></th><td>'+num(b.used_ml)+' mL</td><td>Proportional purchase cost</td><td><b>'+money(b.used_cost)+'</b></td></tr>';});
     if(report.basecoat){var c=report.basecoat;rows+='<tr><th scope="row">Base coat · custom<small>Saved cost for the quantity used, not repriced</small></th><td>'+qty(c.quantity)+' '+esc(c.measure_unit)+'</td><td>Custom total</td><td><b>'+money(c.amount)+'</b></td></tr>';}
     var total=estimate.unavailable?'Unavailable':money(estimate.total),warnings=estimate.unavailable?esc(report.referenceError):[
       estimate.missing?estimate.missing+' material(s) have no saved price. Set these in Material prices, then refresh this report.':'',
@@ -207,9 +212,13 @@
   function showPricing(){
     var box=root.document.getElementById('inventoryMaterialPricing');if(!box)return;box.open=true;pricingExpanded=true;box.scrollIntoView({behavior:'smooth',block:'start'});box.querySelector('summary').focus();
   }
+  function poBasecoatHTML(report,readonly){
+    var can=!readonly&&report.data.can_edit&&report.data.vehicle&&!report.data.vehicle.released_at;
+    return (report.batches||[]).map(function(b){return '<div class="ic-basecoat"><div><b>Basecoat · PO '+esc(b.po_number)+'</b><small>Receipt '+esc(b.receipt_number)+' · '+esc(b.mix_reference)+'</small><small>Purchased '+num(b.volume_ml)+' mL / '+money(b.purchase_cost)+' · Used '+num(b.used_ml)+' mL / '+money(b.used_cost)+'</small><small>Remaining '+(num(b.volume_ml)-num(b.used_ml))+' mL. Only used cost is included below.</small></div>'+(can&&num(b.used_ml)<num(b.volume_ml)?'<button class="ic-button" data-po-basecoat-use="'+esc(b.id)+'" data-vehicle="'+esc(b.vehicle_id)+'">Record basecoat used</button>':'')+'</div>';}).join('');
+  }
   function basecoatHTML(report,readonly){
     var c=report.basecoat,can=!readonly&&report.data.can_edit&&report.data.vehicle&&!report.data.vehicle.released_at;
-    return '<div class="ic-basecoat"><div><b>Base coat · custom</b><small>'+(c?qty(c.quantity)+' '+esc(c.measure_unit)+' used · <strong>'+money(c.amount)+'</strong>':'No base coat recorded')+'</small><small>Cost of the quantity used. Included in total; no General inventory deduction. Do not also record this same paint in a regular material row.</small></div>'+(can?button('basecoat',c?'Edit base coat':'Add base coat'):'')+'</div>';
+    return poBasecoatHTML(report,readonly)+'<div class="ic-basecoat"><div><b>Base coat · custom</b><small>'+(c?qty(c.quantity)+' '+esc(c.measure_unit)+' used · <strong>'+money(c.amount)+'</strong>':'No base coat recorded')+'</small><small>Cost of the quantity used. Included in total; no General inventory deduction. Do not also record this same paint in a regular material row.</small></div>'+(can?button('basecoat',c?'Edit base coat':'Add base coat'):'')+'</div>';
   }
   function inlineCostHTML(row){
     return '<strong>'+money(row.cost)+'</strong>'+(row.unpriced?'<small>+ older usage cost not recorded</small>':'');
