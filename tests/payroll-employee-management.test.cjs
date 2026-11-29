@@ -27,7 +27,7 @@ test('updated permission results clear staged private photos and hide management
 });
 test('employee editor checks are separate from owner-only rules, grants, backups and corrections',()=>{
  const app=fs.readFileSync(path.join(root,'payroll-v2/app-v2.js'),'utf8');new vm.Script(app);new vm.Script(source);
- assert.match(app,/\['employee','employee-remove'\]\.includes\(kind\)&&!O\.canManageEmployees/);
+ assert.match(app,/\['employee','employee-remove','employee-restore'\]\.includes\(kind\)&&!O\.canManageEmployees/);
  assert.match(app,/kind==='rules'&&O\.access!=='owner'/);assert.match(app,/payrollAccess'\)\.hidden=O\.access!=='owner'/);
  assert.match(app,/if\(O\.access!=='owner'\)throw Error\('Only the owner can export/);
  assert.match(app,/if\(!record\|\|O\.access!=='owner'\)return/);

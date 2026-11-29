@@ -228,8 +228,8 @@ test('online PostgreSQL permissions, immutable PDFs and safe correction',{skip:!
   loaded=await auth(staff,()=>save(s,loaded.revision,[{id:'manager-upload',kind:'photo',dataUrl:'data:image/png;base64,iVBORw0KGgo='}]));
   assert.equal(loaded.state.employees.at(-1).accountNumber,'000123');
   assert.equal((await auth(staff,()=>call('payroll_v2_get_files',[b,r,['manager-upload','photo-private-12345678']]))).length,2);
-  s=loaded.state;s.employees.at(-1).name='Fictional Updated Employee';s.employees.at(-1).archived=true;s.employees.at(-1).removalReason='Test archive';
-  loaded=await auth(staff,()=>save(s,loaded.revision));assert.equal(loaded.state.employees.at(-1).archived,true);
+  s=loaded.state;s.employees.at(-1).name='Fictional Updated Employee';s=W.archiveEmployee(s,'new-test-employee','Resigned','2026-11-27');
+  loaded=await auth(staff,()=>save(s,loaded.revision));assert.equal(loaded.state.employees.at(-1).archived,true);assert.equal(loaded.state.employees.at(-1).removedOn,'2026-11-27');assert.equal(loaded.state.employees.at(-1).removalReason,'Resigned');
   s=loaded.state;s.employees.at(-1).archived=false;loaded=await auth(staff,()=>save(s,loaded.revision));
   assert.equal(loaded.state.employees.at(-1).archived,false);assert.equal(JSON.stringify([s.painterTestSheets,s.releasedPainterSlips,s.payslips,s.slipReleases]),protectedHistory);
   const hardDelete=structuredClone(loaded.state);hardDelete.employees.pop();await assert.rejects(auth(staff,()=>save(hardDelete,loaded.revision)),/Archive an employee/);

@@ -38,13 +38,13 @@
       const hasEntries=Boolean(saved||weeklyNet||receivedRetained||dueRetained||
         (e.type==='daily'&&state.attendance.some(r=>r.employeeId===e.id&&W.inPeriod(r.date,period))));
       if(e.archived&&!hasEntries&&!warnings.length)continue;
-      if(!saved&&e.type==='contract')warnings.push('No saved weekly table yet.');
-      if(!saved&&e.type==='daily'&&snapshot.attendance.some(r=>r.status==='unset'))warnings.push('Attendance is incomplete.');
+      if(!saved&&e.type==='contract'&&(!e.archived||weeklyNet))warnings.push('No saved weekly table yet.');
+      if(!saved&&e.type==='daily'&&snapshot.attendance.some(r=>r.status==='unset'&&(!e.archived||!W.validDate(e.removedOn)||r.date<=e.removedOn)))warnings.push('Attendance is incomplete.');
       if(weeklyNet<0)warnings.push('Deductions exceed earnings. This does not reduce another employee’s cash.');
       const remainingWeekly=weeklyReleased?0:weeklyCash;
       rows.push({id:e.id,name:e.name,type:e.type,archived:Boolean(e.archived),payday,weeklyNet,weeklyCash,weeklyReleased,
         receivedRetained,dueRetained,dueUnits,remainingWeekly,cashToPrepare:W.money(remainingWeekly+(includeDue?dueRetained:0)),warnings,
-        status:weeklyReleased?'Release recorded':saved?'Saved payroll':e.type==='daily'?'From saved attendance':'Not saved'});
+        status:weeklyReleased?'Release recorded':saved?'Saved payroll':e.archived&&!weeklyNet&&dueRetained?'Retained balance due':e.type==='daily'?'From saved attendance':'Not saved'});
     }
     const total=field=>W.sum(rows,field),weekly=total('weeklyCash'),receivedRetained=total('receivedRetained');
     const releasedWeekly=W.money(weekly-total('remainingWeekly'));
