@@ -15,7 +15,7 @@
 2. Record read-only row counts and content fingerprints of existing public business tables. Do not put customer records or credentials in Git.
 3. Run the isolated test suite with `BWC_PGLITE_PATH` configured, plus local browser tests against production scripts and a mock database. No sample invoices or receipts in production.
 4. Apply `supabase/102_invoice_tracker_basecoat.sql`, then `103_purchase_order_basecoat_receiving.sql`. Both use bounded lock/statement timeouts and transactions. No row backfill or amount changes. Existing implementations remain private under `_before_102` / `_before_103` names for owner-reviewed rollback.
-5. Publish the reviewed source commit to main. Verify deployed scripts, service worker v62 and read-only RPC permissions. Recheck pre-existing table fingerprints, excluding only newly added null/default metadata columns.
+5. Publish the reviewed source commit to main. Verify deployed scripts, service worker v63 and read-only RPC permissions. Recheck pre-existing table fingerprints, excluding only newly added null/default metadata columns.
 
 ## Rollback / compatibility
 

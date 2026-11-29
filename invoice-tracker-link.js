@@ -16,7 +16,8 @@
   var matches=options.units.filter(function(u){return key(u.plate_number)===key(plate.value)}),linked=options.link&&options.link.status==='linked',suppressed=options.link&&options.link.status==='suppressed';
   select.innerHTML='<option value="">Choose existing job or separate job</option>'+matches.map(function(u){return '<option value="'+esc(u.id)+'">Link to '+esc(u.vehicle_name)+' · '+esc(u.plate_number)+'</option>'}).join('')+'<option value="new">Create a separate job for this vehicle</option>';
   if(Array.from(select.options).some(function(o){return o.value===old}))select.value=old;
-  select.parentElement.hidden=!track.checked||!matches.length||linked||suppressed;
+  var hide=!track.checked||!matches.length||linked||suppressed;
+  select.parentElement.hidden=hide;select.parentElement.style.display=hide?'none':'block';
  }
  async function start(id){
   invoiceId=id||null;var version=++epoch,context=scope();options=null;if(!mount())return;
