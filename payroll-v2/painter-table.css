@@ -70,6 +70,10 @@
   .painter-histories{border-top:1px solid #d6dce1;margin:0;padding:12px 20px;color:#5e6c78}
   .painter-histories>summary{cursor:pointer;font-size:12px;font-weight:600}
   .painter-histories .unit-box{margin-top:12px}
+  #painterFullyPaid>p{font-size:12px;line-height:1.6}
+  .fully-paid-unit{border:1px solid #d6dce1;border-radius:6px;margin:10px 0;padding:12px;overflow-wrap:anywhere}
+  .fully-paid-unit>small{display:block;margin-top:5px;line-height:1.5}
+  .fully-paid-unit .contract-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .sheet-extra-actions{display:flex;gap:8px;margin:14px 0}
   .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   .simple-painter [hidden]{display:none!important}

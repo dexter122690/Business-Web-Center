@@ -77,7 +77,7 @@
       if(painterSaving||O.busy||O.access==='view')return;
       const tr=(match||separate).closest('[data-painter-row]');
       if(separate){tr.querySelector('[data-separate-fields]').hidden=false;tr.querySelector('[data-field="transactionRef"]').focus();notify('Use a unique transaction reference and reason. The earlier job must already be released.');return}
-      if(S.view(state,ui.employeeId).snapshot.rows.some(r=>r.job.id===match.dataset.matchJob))throw Error('This job is already in this payroll. Ongoing units are above; released units are in Balance and retained units or Job history. Do not add the same job twice.');
+      if(S.view(state,ui.employeeId).snapshot.rows.some(r=>r.job.id===match.dataset.matchJob))throw Error('This job is already in this payroll. Check the upper table, Fully Paid Units / History, or Balance and retained units. For extra work on a fully paid ongoing unit, use Additional job order in history. Do not add the same job twice.');
       const r=S.linkedRow(state,ui.employeeId,match.dataset.matchJob),items=painterRows().find(r=>!r.id)?.workItems||[];
       tr.dataset.linkJobId=r.job.id;
       tr.querySelectorAll('[data-field]').forEach(el=>{const k=el.dataset.field;el.value=k==='weekly'?'':k==='retentionStatus'?(S.isReleased(r.job)?'retained':'ongoing'):(r.job[k]??'');if(['contract','invoice','plate'].includes(k))el.readOnly=true});
