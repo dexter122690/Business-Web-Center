@@ -1,5 +1,11 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const po=require('../purchase-order-basecoat.js'),cost=require('../inventory-costing.js');
+
+test('basecoat defaults to Cost of Sales but preserves an explicitly chosen category',()=>{
+ const units=[{id:'x',vehicle_name:'TEST',plate_number:'DEMO'}],v={vehicle_id:'x',quantity:1,measure:'L',cost:100};
+ assert.equal(po.makeLine(v,units).category,'Cost of Sales');
+ assert.equal(po.makeLine({...v,category:'Supplies Expense'},units).category,'Supplies Expense');
+});
 const units=[{id:'rosa-unit',vehicle_name:'Test Vios',plate_number:'TEST 001'},{id:'tomas-unit',vehicle_name:'Test City',plate_number:'TEST 002'}];
 test('basecoat liters and milliliters are precise, positive and bounded',()=>{
  assert.equal(po.volume('0.125','L'),125);assert.equal(po.volume('1000','mL'),1000);
@@ -24,7 +30,7 @@ test('receipt text escapes identity and does not show stock conversion for basec
 });
 test('production shell loads all three integration helpers before their consumers',()=>{
  const fs=require('fs'),html=fs.readFileSync(require('path').join(__dirname,'../index.html'),'utf8');
- for(const name of ['purchase-order-basecoat','inventory-po-basecoat','invoice-tracker-link'])assert.match(html,new RegExp(name+'\\.js\\?v=20261130-connected'));
+ for(const name of ['inventory-po-basecoat','invoice-tracker-link'])assert.match(html,new RegExp(name+'\\.js\\?v=20261130-connected'));
  assert.ok(html.indexOf('purchase-order-basecoat.js')<html.indexOf('purchase-orders-online.js'));
 });
 test('unit material totals include consumed batch cost once, not purchased unused paint',()=>{

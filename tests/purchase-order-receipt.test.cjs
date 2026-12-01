@@ -14,15 +14,30 @@ function fixture(options={}){
   },from(table){const b={select(){return b},eq(){return b},is(){return b},order(){return b},range(){return b},then(resolve){return Promise.resolve({data:[],count:0}).then(resolve)}};return b}};
   const window={testReceipt:async order=>{prompts.push(copy(order));if(options.onPrompt)options.onPrompt(storage);return options.cancel?null:{receipt_number:options.receipt===undefined?'  OR-00123  ':options.receipt,lines:[{item_id:'line-1',material_id:'mat-1',material_name:'Liha 120',stock_unit:'1PC',quantity:5}]}}};
   const document={getElementById(){return null},addEventListener(){},dispatchEvent(e){events.push(e)}};
-  const exposed=source.replace(/\}\)\(\);\s*$/,`window.qa={receive,receiptRows,receiptChoices,ready(client,rows){db=client;orders=rows;online=true;businessId='business';userId='user';requestReceipt=window.testReceipt}};})();`);
+  const exposed=source.replace(/\}\)\(\);\s*$/,`window.qa={receive,receiptRows,receiptChoices,cashSummary,ready(client,rows){db=client;orders=rows;online=true;businessId='business';userId='user';requestReceipt=window.testReceipt}};})();`);
   vm.runInNewContext(exposed,{window,document,localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setTimeout(){},Event:class{constructor(type){this.type=type}},CustomEvent:class{constructor(type,args){this.type=type;this.detail=args.detail}},alert:m=>alerts.push(m),console});
   window.qa.ready(db,[copy(order)]);return {api:window.qa,order,materials,calls,alerts,prompts,storage,events,get posted(){return posted},get status(){return status}};
 }
 const writes=f=>f.calls.filter(c=>c.name==='receive_purchase_order_to_tracker');
+
+test('cash confirmation shows available fund, source and shortfall without assuming manager payment',()=>{
+ const f=fixture();assert.match(f.api.cashSummary({source:'Petty Cash',amount:225,balance:311,after:86,sufficient:true}),/311.00.*86.00/);
+ assert.match(f.api.cashSummary({source:'CIB',amount:225,balance:100,after:-125,sufficient:false}),/Insufficient funds/);
+ assert.match(f.api.cashSummary({source:'Authorized Manager',amount:225,sufficient:true}),/No deduction from CIB or Petty Cash/);
+ assert.match(f.api.cashSummary(null),/verification unavailable/);assert.match(source,/data-po-paid-reviewed/);
+ assert.match(source,/if\(!cash\|\|!cash.sufficient\)/);
+});
+test('received edit is category-only and default for new items is Cost of Sales',()=>{
+ assert.match(source,/data-po-category=/);assert.match(source,/update_received_po_categories/);assert.match(source,/p_request_id=request.id/);
+ assert.match(source,/<select id="poCategory"><option>Cost of Sales<\/option>/);
+ const edit=source.slice(source.indexOf('async function editReceivedCategories'),source.indexOf('function receiptRows'));
+ assert.doesNotMatch(edit,/receive_purchase_order_to_tracker|unit_cost:|quantity:|payment_method:/);
+ assert.match(edit,/p_revision:revision/);assert.match(edit,/Branch changed/);assert.match(edit,/No amounts, stock or cash deductions changed/);
+});
 test('receipt confirmation sends one scoped atomic request, then refreshes tracker and Expenses',async()=>{
   const f=fixture();await f.api.receive('po-id');assert.equal(writes(f).length,1);
   const a=writes(f)[0].args;assert.equal(a.p_receipt_number,'OR-00123');assert.equal(a.p_business_id,'business');assert.equal(a.p_branch_id,'a');assert.equal(a.p_order_id,'po-id');assert.equal(a.p_revision,'revision');
-  assert.equal(a.p_lines[0].quantity,5);assert.equal(f.status,'Received');assert.deepEqual(f.events.map(e=>e.type),['bwc:expenses-loaded','bwc:inventory-cost-changed']);
+  assert.equal(a.p_lines[0].quantity,5);assert.equal(f.status,'Received');assert.deepEqual(f.events.map(e=>e.type),['bwc:expenses-loaded','bwc:cash-updated','bwc:inventory-cost-changed']);
   assert.equal(JSON.parse(f.storage['bwc-inventory-cost-changed']).branch,'a');assert.match(f.alerts.at(-1),/1 line\(s\) added to the new Inventory Tracker/);
 });
 for(const receipt of ['',null,'   ','x'.repeat(121)])test('invalid receipt cannot submit '+JSON.stringify(receipt).slice(0,20),async()=>{const f=fixture({receipt});await f.api.receive('po-id');assert.equal(writes(f).length,0)});
