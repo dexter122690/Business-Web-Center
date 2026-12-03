@@ -298,16 +298,16 @@
     var description={purchase:'Enter the actual receipt cost per measurement unit. This adds stock, not another expense entry.',opening:'Enter a supported average cost for the stock already on hand. Quantity does not increase.',count:'For a verified count discrepancy only—not a purchase or vehicle usage. Stock value changes at the current average cost.',use:'Stock and this unit’s material cost will be saved together at the current average cost.',return:'Select the original usage. The quantity and its original saved cost are reversed together; today’s price is not substituted.',baseline:'Review older records for overlap. Enter the verified TOTAL quantity and average historical cost for this material on this unit. This is a one-time historical valuation, does not move stock, and cannot be overwritten here.',create:'Create a separate material for each brand, grade and package/measurement size. It starts with zero stock; record a purchase next.'};
     titles.reference='Set reference price';description.reference='Save a price-list amount per stated unit or package. This is not a purchase, expense, stock revaluation, or a change to earlier vehicle costs.';
     titles.reference='Material price';description.reference='This is the only price to encode. Each + uses one stock item / package at this price. Earlier usage keeps its saved cost.';
-    titles.stock='Update General inventory';description.stock='Enter the available quantity after your stock update. No additional price entry is needed; unit usage is unchanged.';
+    titles.stock='Update stock & material price';description.stock='Save the verified available count and price together. The same price appears in Material prices and PO suggestions. Earlier usage keeps its saved cost. This is not a purchase or Expenses entry; receive purchased stock through its PO to avoid counting it twice.';
     titles.basecoat='Base coat used on this unit';description.basecoat='Enter the quantity used and the TOTAL cost of that quantity, not the price of a larger batch. This custom line is included in the unit total and does not deduct General inventory. Do not record the same paint again in a regular material row.';
     titles.basecoat_remove='Remove custom base coat';description.basecoat_remove='Remove this custom line from the unit total. Its previous entry stays in the audit history. General inventory is unchanged.';
     titles.past_basecoat=r.basecoat?'Edit past basecoat':'Add past basecoat';description.past_basecoat='Enter the quantity used and the TOTAL cost of that quantity—not the cost of the whole can if only part was used. This saves one historical basecoat line in this released unit’s material total. It does not deduct stock or add an expense. Do not include paint already counted in another material line.';
     description.use='Use the saved Material price. Stock and this unit’s quantity and cost are saved together.';
-    description.create='Add a material with zero stock. Set its price once in Material prices, then update its quantity in General inventory.';
+    description.create='Add a material, its available stock and price together. It will also appear in this branch’s Material prices and Purchase Order choices. Use the PO Receive flow for purchased deliveries; do not add the same stock twice.';
     var coatAction=a==='basecoat'||a==='basecoat_remove'||a==='past_basecoat';
     var selector=a==='create'||coatAction?'': '<label>Material<select name="material_id" required><option value="">Choose a material</option>'+r.rows.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===state.material?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label>';
     var body=selector;
-    if(a==='create')body+=field('name','Material name / brand / grade','text','','maxlength="150"')+field('note','Reason','text','New material','maxlength="1000"');
+    if(a==='create')body+=field('name','Material name / brand / grade','text','','maxlength="150"')+field('quantity','Available stock now','number',0,'min="0" step="0.01" max="999999999"')+field('price','Price per stock item / package (₱)','number','','min="0" step="0.0001" max="999999999"')+field('unit','One stock item / package (e.g. 1PC, 1L)','text','1PC','maxlength="50"')+field('note','Reason / price source','text','New material','minlength="3" maxlength="1000"');
     else if(coatAction){
       var coat=r.basecoat;
       if(a==='basecoat'||a==='past_basecoat')body+=field('quantity','Base coat used','number',coat?coat.quantity:'','min="0.01" step="0.01" max="999999999"')+'<label>Unit<select name="unit"><option value="L"'+(coat&&coat.measure_unit==='L'?' selected':'')+'>Liters (L)</option><option value="mL"'+(coat&&coat.measure_unit==='mL'?' selected':'')+'>Milliliters (mL)</option></select></label>'+field('amount','Total cost of this quantity (₱)','number',coat?coat.amount:'','min="0" step="0.01" max="999999999"');
@@ -331,6 +331,7 @@
         if(!entries.length)body+='<p class="ic-notice">No costed usage is available to reverse. Historical records must be reviewed separately.</p>';
       }
       body+=field('quantity',a==='stock'?'Available stock after update':a==='opening'?'Existing quantity to value':a==='count'?'Verified stock count':a==='baseline'?'Verified past quantity used':'Quantity','number',a==='stock'||a==='opening'||a==='count'?data.quantity:a==='baseline'?'':1,'min="'+(['use','purchase','return'].includes(a)?'0.01':'0')+'" step="0.01" max="999999999"'+(a==='opening'?' readonly':''));
+      if(a==='stock')body+=field('price','Price per stock item / package (₱)','number',priceRef?priceRef.price:'','min="0" step="0.0001" max="999999999"')+field('unit','One stock item / package (e.g. 1PC, 1L)','text',priceRef?priceRef.price_unit:'1PC','maxlength="50"');
       if(['purchase','opening','baseline'].includes(a))body+=field('unit_cost','Actual / verified purchase cost per measurement unit (PHP)','number','','min="0" step="0.0001" max="999999999"');
       if(a==='purchase')body+=field('supplier','Supplier','text','','maxlength="200"')+field('receipt','Receipt / reference number','text','','maxlength="200"')+field('purchase_date','Actual purchase date','date',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
       body+=field('note',a==='use'?'Job / usage note':'Reason / supporting record reference','text',a==='use'?'Materials used on unit':a==='stock'?'General inventory quantity update':'','minlength="3" maxlength="1000"');
@@ -344,6 +345,7 @@
     if(!dialog||!formState)return;var f=dialog.querySelector('form'),el=dialog.querySelector('[data-ic-preview]');if(!f||!el)return;
     var d=new root.FormData(f),q=Number(d.get('quantity')),price=d.get('unit_cost'),m=formState.report.rows.find(function(r){return r.id===d.get('material_id')});
     if(formState.action==='reference'){el.textContent='Used for future + entries. Existing quantities and past usage costs will not change.';return;}
+    if(['create','stock'].includes(formState.action)){el.textContent='Saved together: material + available stock + price. PO selection uses this saved price as a suggestion; you can edit a supplier quote without changing Material prices. Past usage costs are unchanged.';return;}
     if(formState.action==='basecoat'||formState.action==='past_basecoat'){el.textContent=d.get('amount')!==''&&Number.isFinite(Number(d.get('amount')))?qty(q)+' '+d.get('unit')+' used · '+money(Number(d.get('amount')))+' included in the unit total. This replaces any saved base coat line.':'';return;}
     if(price!==null&&price!==''&&Number.isFinite(q*Number(price)))el.textContent='Recorded value: '+money(q*Number(price));
     else if(formState.action==='use'&&m&&(formState.report.referencePrices||{})[m.id])el.textContent='Usage cost: '+money(q*Number(formState.report.referencePrices[m.id].price))+' · saved price checked again when saving';
@@ -353,7 +355,17 @@
     var a=state.action,m=state.report.rows.find(function(r){return r.id===values.material_id});
     var p={action:a,note:String(values.note||'').trim()};
     if(p.note.length<3)throw new Error('Enter a reason or supporting reference.');
-    if(a==='create'){p.name=String(values.name||'').trim();if(!p.name)throw new Error('Enter the material name.');return p;}
+    if(a==='create'||a==='stock'){
+      if(state.report.referenceError)throw new Error(state.report.referenceError);
+      if(p.note.length>1000)throw new Error('The reason must be no longer than 1000 characters.');
+      p.quantity=num(values.quantity);p.price=num(values.price);p.unit=String(values.unit||'').trim();
+      if(p.quantity<0||p.quantity>999999999||Math.abs(p.quantity*100-Math.round(p.quantity*100))>0.00001)throw new Error('Enter a non-negative stock count with up to two decimal places.');
+      if(p.price<0||p.price>999999999||Math.abs(p.price*10000-Math.round(p.price*10000))>0.001)throw new Error('Enter a non-negative price with up to four decimal places.');
+      if(!p.unit||p.unit.length>50)throw new Error('Specify one stock item / package (up to 50 characters).');
+      if(a==='create'){p.name=String(values.name||'').trim();if(!p.name||p.name.length>150)throw new Error('Enter the material name (up to 150 characters).');p.expected_reference_revision=null;}
+      else{if(!m)throw new Error('Choose a material from this branch.');p.material_id=m.id;p.expected_updated_at=m.material.updated_at;var savedPrice=(state.report.referencePrices||{})[m.id];p.expected_reference_revision=savedPrice?savedPrice.revision:null;}
+      return p;
+    }
     if(a==='basecoat'||a==='basecoat_remove'||a==='past_basecoat'){
       if(a==='past_basecoat'){
         if(!state.report.data.can_edit||state.report.data.past_basecoat_version!==1)throw new Error('Past basecoat saving is unavailable for this account or database version.');
@@ -399,7 +411,7 @@
       if(!state.requestId)state.requestId=root.crypto.randomUUID();state.retryPayload=payload;saving=true;
       dialog.querySelectorAll('button,input,select').forEach(function(el){el.disabled=true});errorBox.textContent=state.action==='reference'?'Saving material price…':'Saving record…';
       state.uncertain=true;
-      var r=await client().rpc(state.action==='reference'?'inventory_tracker_reference_price_save':state.action==='past_basecoat'?'inventory_tracker_archive_basecoat_save':['use','return','stock','basecoat','basecoat_remove'].includes(state.action)?'inventory_tracker_simple_action':'inventory_tracker_cost_action',{p_business_id:state.context.business,p_branch_id:state.context.branch,p_request_id:state.requestId,p_payload:payload});
+      var r=await client().rpc(['create','stock'].includes(state.action)?'inventory_tracker_material_save':state.action==='reference'?'inventory_tracker_reference_price_save':state.action==='past_basecoat'?'inventory_tracker_archive_basecoat_save':['use','return','basecoat','basecoat_remove'].includes(state.action)?'inventory_tracker_simple_action':'inventory_tracker_cost_action',{p_business_id:state.context.business,p_branch_id:state.context.branch,p_request_id:state.requestId,p_payload:payload});
       if(r.error){state.uncertain=!r.error.code;throw new Error(r.error.message);}if(!r.data||!r.data.ok)throw new Error('The save result is uncertain. Retry this unchanged form to check the same request safely.');
       saving=false;quickMessage=null;dialog.close();changed(state.context);var archived=root.document.getElementById('inventoryMaterialHistory');if(archived&&archived.open){var refresh=archived.querySelector('[data-imh-refresh]');if(refresh)refresh.click();}
     }catch(e){errorBox.textContent=(e.message||'The save could not be confirmed.')+' No automatic retry was made. Retry the unchanged form to safely reuse the same request; close and reopen if the stock changed.';}
