@@ -32,14 +32,14 @@
     draw()
   }
   function balanceFor(account){return cashRows.filter(function(row){return row.cash_account===account}).reduce(function(total,row){var amount=Number(row.amount||0);return total+(row.direction==='In'?amount:-amount)},0)}
-  function updateLiveCashCards(dashboard){
+  function updateLiveCashCards(dashboard){if(window.BWCFunds&&window.BWCFunds.enabled())return;
     var liveCard=Array.from(dashboard.querySelectorAll('.card')).find(function(card){var heading=card.querySelector('h2');return heading&&heading.textContent.trim()==='Cash controls'});
     if(!liveCard)return;
     var boxes=liveCard.querySelectorAll('.mini'),cib=balanceFor('CIB'),petty=balanceFor('Petty Cash');
     if(boxes[0]){var cibMetric=boxes[0].querySelector('.metric');if(cibMetric)cibMetric.textContent=peso(cib)}
     if(boxes[1]){var pettyMetric=boxes[1].querySelector('.metric');if(pettyMetric)pettyMetric.textContent=peso(petty)}
   }
-  function draw(){
+  function draw(){if(window.BWCFunds&&window.BWCFunds.enabled()){var retired=document.getElementById('cashRemittanceCard');if(retired)retired.remove();return;}
     var dashboard=document.getElementById('dashboard');if(!dashboard)return;
     var current=rows.filter(period),pending=current.filter(function(row){return row.status==='Pending remittance'}),remitted=current.filter(function(row){return row.status==='Remitted'}),pendingTotal=pending.reduce(function(sum,row){return sum+Number(row.amount||0)},0),remittedTotal=remitted.reduce(function(sum,row){return sum+Number(row.amount||0)},0),expenseCash=cashRows.filter(function(row){return cashPeriod(row)&&isExpenseCashOut(row)}),cibExpense=expenseCash.filter(function(row){return row.cash_account==='CIB'}).reduce(function(sum,row){return sum+Number(row.amount||0)},0),pettyExpense=expenseCash.filter(function(row){return row.cash_account==='Petty Cash'}).reduce(function(sum,row){return sum+Number(row.amount||0)},0),box=document.getElementById('cashRemittanceCard');
     updateLiveCashCards(dashboard);

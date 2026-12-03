@@ -55,6 +55,7 @@
     var synced=await db.rpc('sync_invoice_payment_cash',{p_invoice_id:row.id,p_branch_id:branchId});if(synced.error)throw new Error(synced.error.message);
     document.dispatchEvent(new Event('bwc:cash-updated'));
   }
+  var fundPaymentRequest=null,savingFundPayment=false;
   async function save(){
     if(navigator.onLine===false)throw new Error('Payments on existing invoices require internet. Nothing has been queued or saved.');
     var row=selected(),amount=Number((document.getElementById('paymentAmount')||{}).value||0),date=(document.getElementById('paymentRecordDate')||{}).value,method=(document.getElementById('paymentMethod')||{}).value,reference=(document.getElementById('paymentReference')||{}).value.trim(),notes=(document.getElementById('paymentNotes')||{}).value.trim();
@@ -62,6 +63,11 @@
     if(!date){alert('Enter the actual payment date before saving this payment.');return}
     if(!method){alert('Choose how the client paid before saving this payment.');return}
     var legacy=legacyReceivedWithoutDate(row),reconciling=(document.getElementById('paymentAmount')||{}).dataset&&document.getElementById('paymentAmount').dataset.reconcileLegacy==='1';if(reconciling&&Math.abs(amount-legacy)>0.001){alert('The confirmed historic amount must remain '+money(legacy)+'.');return}var payments=row.invoice_payments||[],paid=payments.reduce(function(sum,p){return sum+Number(p.amount||0)},0),currentPaid=Math.max(Number(row.amount_paid||0),paid),balance=Math.max(0,Number(row.total_amount||0)-currentPaid);if(!reconciling&&amount>balance+0.001){alert('This payment is more than the remaining balance of '+money(balance)+'.');return}
+    if(window.BWCFunds&&window.BWCFunds.enabled()){
+      if(reconciling)throw new Error('This is a historical amount, not new money received. Ask the owner to reconcile it without adding it again to cash funds.');
+      if(savingFundPayment)return;var connectedInput={invoice_id:row.id,amount:amount,date:date,method:method,reference:reference,notes:notes},sig=JSON.stringify([currentBranch(),connectedInput]);if(!fundPaymentRequest||fundPaymentRequest.signature!==sig)fundPaymentRequest={id:crypto.randomUUID(),signature:sig};savingFundPayment=true;var button=document.getElementById('saveInvoicePayment');if(button)button.disabled=true;
+      try{var connected=await db.rpc('bwc_funds_record_payment',{p_branch:currentBranch(),p_request:fundPaymentRequest.id,p_input:connectedInput});if(connected.error)throw new Error(connected.error.message+' If the response was delayed, keep these inputs and retry to check the same payment.');fundPaymentRequest=null;selectedId=row.id;document.dispatchEvent(new Event('bwc:cash-updated'));document.dispatchEvent(new Event('bwc:invoice-payments-updated'));document.dispatchEvent(new Event('bwc:invoices-loaded'));await load();alert('Payment saved. Remaining balance: '+money(connected.data.balance)+'.');}finally{savingFundPayment=false;if(button)button.disabled=false}return;
+    }
     var added=await db.from('invoice_payments').insert({invoice_id:row.id,business_id:businessId,branch_id:currentBranch(),payment_date:date,amount:amount,payment_method:method,reference_number:reference||null,notes:notes||null,received_by:null,created_by:userId}).select().single();if(added.error)throw new Error(added.error.message);
     payments=payments.concat([added.data]);paid=payments.reduce(function(sum,p){return sum+Number(p.amount||0)},0);var correctedPaid=Math.max(Number(row.amount_paid||0),paid),state=correctedPaid>=Number(row.total_amount||0)?'Paid':correctedPaid>0?'Partially paid':'Pending';
     var updated=await db.from('invoices').update({amount_paid:correctedPaid,status:state,payment_method:method}).eq('id',row.id);if(updated.error)throw new Error(updated.error.message);

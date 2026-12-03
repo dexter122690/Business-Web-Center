@@ -1,0 +1,29 @@
+# Branch cash funds
+
+## Deployment sequence
+
+1. Run the existing regression suite with `BWC_PGLITE_PATH` pointing to an isolated PGlite installation. The cash tests exercise both known invoice cash-sync implementations.
+2. Apply migrations 106 through 109, in order. They are additive and do not activate or seed any branch. Migration 107 saves the existing function definitions privately and rejects an unexpected sync/receiving implementation.
+3. Publish the versioned frontend and service worker.
+4. Activate only explicitly approved branches with separately reviewed opening values. Never commit customer opening balances or seed data to this repository. Compare the private installation fingerprints before activation.
+5. Verify original invoice, expense, stock, payroll and cash records remain unchanged; then verify each branch's balances and access rules without inserting fictitious production transactions.
+
+## Rules
+
+- Legacy `cash_transactions` CIB means cash **in hand**. CIH and petty cash read these original rows directly; do not copy them or add another opening balance.
+- New bank/named openings are separate balances. Openings lock after movement. Removing a name archives it only, and requires zero balance and no default receiver assignment.
+- Bank details are returned only to the owner and branch-specific approved viewers. Only the owner changes access or records bank cash-out. All cash-fund tables deny direct authenticated/anonymous API access.
+- One named digital receiver per branch handles future digital receipts. No default means new digital receipts are blocked with a setup instruction, not silently routed elsewhere.
+- New cash receipts enter CIH once. Checks are pending until the owner confirms actual bank credit. Historical receipts are never replayed.
+- Expense and PO receiving fund deductions commit atomically with their records. Retried connected manual-payment/expense requests use the same request ID. Voiding a new fund expense reverses its deduction; retaining spent cash needs an owner-reviewed correction.
+- Transfers are paired movements, not sales/expenses. Sharing drafts do not deduct; recording an actual completed payout deducts once and locks the month. Historical shareholder allocations stay frozen. Contingency allocations are planning figures, not bank withdrawals.
+- Saved source names are retained on expenses after a holder rename. Approved sharing, request before-state and financial movements remain in private history.
+- The paused legacy payroll's issue action uses an atomic expense/fund RPC. This does not change payroll-v2 calculations or silently introduce a new payroll-v2 cash deduction.
+
+## Operational cautions
+
+- Keep the branch inactive if installation, deployment or balance verification fails.
+- After activation, refresh old browser tabs before entering transactions. Old payment-source labels are retained in history but cannot create new connected expenses.
+- Backdated receipts before account opening and changes to cash-routed invoice payment amounts require an owner-reviewed correction; do not bypass the guard or replay a payment.
+- Do not roll back financial tables or remove committed entries after activation. Any later correction must preserve an audit trail and compensate actual movements.
+- The UI keeps bank responses in memory only. Permission/branch/logout changes clear private dialogs. Server checks remain authoritative.
