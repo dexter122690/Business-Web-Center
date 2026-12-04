@@ -27,3 +27,9 @@
 - Backdated receipts before account opening and changes to cash-routed invoice payment amounts require an owner-reviewed correction; do not bypass the guard or replay a payment.
 - Do not roll back financial tables or remove committed entries after activation. Any later correction must preserve an audit trail and compensate actual movements.
 - The UI keeps bank responses in memory only. Permission/branch/logout changes clear private dialogs. Server checks remain authoritative.
+## Named-fund bank transfer shortcuts
+
+- Active named ledgers have **Deposit to CIB** and owner-only **Withdraw from CIB** actions. The source and destination are fixed to that name and the branch bank account.
+- Both reuse the existing atomic `transfer` operation: equal cash-out/cash-in entries, sufficient-funds checks, actual date/reference and confirmation, plus request and reference duplicate protection. No new migration or balance initialization is required.
+- A completed transfer refreshes the named ledger and cash cards. Bank balances remain private; staff permitted to record a deposit see only the named source balance. Purchases still belong in Expenses, not these transfer forms.
+- Verify with fictional local transactions only. Publishing this interface does not post any live movement or initiate a real bank transaction.

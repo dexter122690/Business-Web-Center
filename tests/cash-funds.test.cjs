@@ -31,6 +31,58 @@ for(const syncVariant of ['original','live-upsert']) test('cash funds ('+syncVar
   await t.test('viewer approval is branch-specific and never gives write permission',async()=>{s=await snapshot();await call('viewers',{revision:s.revision,users:[ids.staff]});await db.exec(`select set_config('test.user','${ids.staff}',false);set role authenticated;`);s=await snapshot();assert.equal(s.bank_visible,true);assert.equal(s.accounts.find(a=>a.kind==='bank').balance,100000);await assert.rejects(call('contingency',{month:'2026-12-01',amount:1,revision:0}),/owner/);await assert.rejects(scalar('select bwc_funds_snapshot($1)',[ids.other]),/not available/);await db.exec("reset role;select set_config('test.user','',false);")});
   await t.test('anonymous cannot call either read or write RPC',async()=>{await db.exec('set role anon');await assert.rejects(snapshot(),/permission denied/);await assert.rejects(call('year',{year:2028}),/permission denied/);await db.exec('reset role')});
   await t.test('all old cash rows are byte-for-byte unchanged after new activity',async()=>assert.deepEqual(await q('select * from cash_transactions order by id'),before));
+
+  await t.test('named deposits and withdrawals conserve funds and appear on both ledgers once',async()=>{
+   const startBank=Number(await balance(bank)),startPerson=Number(await balance(person)),startCIH=await balance(cih),startPetty=await balance(petty);
+   const expenseCount=await scalar('select count(*) from expenses'),request=crypto.randomUUID();
+   const input={from:person,to:bank,amount:'321.45',date:'2026-12-04',reference:'NAMED-DEPOSIT-1',confirmed:true};
+   const result=await call('transfer',input,request);
+   assert.deepEqual(await call('transfer',input,request),result);
+   assert.equal(Number(await balance(bank)),startBank+321.45);
+   assert.equal(Number(await balance(person)),startPerson-321.45);
+   const pair=await q('select account_id,amount,reference,description from bwc_fund_entries where request_id=$1 order by amount',[request]);
+   assert.equal(pair.length,2);assert.equal(pair.reduce((sum,r)=>sum+Number(r.amount),0),0);
+   assert.equal(pair[0].account_id,person);assert.equal(pair[1].account_id,bank);
+   const withdrawal=crypto.randomUUID();
+   await call('transfer',{from:bank,to:person,amount:'123.45',date:'2026-12-04',reference:'NAMED-WITHDRAWAL-1',confirmed:true},withdrawal);
+   assert.equal(Number(await balance(bank)),startBank+198);
+   assert.equal(Number(await balance(person)),startPerson-198);
+   for(const id of [person,bank]){
+    const rows=await scalar('select bwc_funds_ledger($1,$2)',[ids.branch,id]);
+    const deposit=rows.find(r=>r.reference==='NAMED-DEPOSIT-1'),withdraw=rows.find(r=>r.reference==='NAMED-WITHDRAWAL-1');
+    assert.equal(Number(deposit.amount),id===person?-321.45:321.45);
+    assert.equal(Number(withdraw.amount),id===person?123.45:-123.45);
+   }
+   assert.equal(await balance(cih),startCIH);assert.equal(await balance(petty),startPetty);
+   assert.equal(await scalar('select count(*) from expenses'),expenseCount);
+   assert.deepEqual(await q('select * from cash_transactions order by id'),before);
+  });
+  await t.test('expense editor may deposit a named fund but cannot withdraw or learn bank balance',async()=>{
+   const current=await snapshot();await call('viewers',{revision:current.revision,users:[]});
+   await db.exec(`create or replace function can_manage_expense_branch(uuid,uuid) returns boolean language sql stable as $fn$select is_business_owner($1) or (auth.uid()='${ids.staff}'::uuid and $2='${ids.branch}'::uuid)$fn$;`);
+   const startBank=Number(await balance(bank)),startPerson=Number(await balance(person)),count=await scalar('select count(*) from bwc_fund_entries');
+   try{
+    await db.exec(`select set_config('test.user','${ids.staff}',false);set role authenticated;`);
+    const staffState=await snapshot();assert.equal(staffState.bank_visible,false);
+    assert.equal(staffState.accounts.find(a=>a.id===bank).balance,null);
+    assert.equal(staffState.accounts.find(a=>a.id===person).can_spend,true);
+    assert.equal(staffState.accounts.find(a=>a.id===bank).can_spend,false);
+    await assert.rejects(call('transfer',{from:bank,to:person,amount:10,date:'2026-12-04',reference:'STAFF-WITHDRAW-DENIED',confirmed:true}),/Only the owner/);
+    await call('transfer',{from:person,to:bank,amount:10,date:'2026-12-04',reference:'STAFF-DEPOSIT-OK',confirmed:true});
+    await assert.rejects(scalar('select bwc_funds_ledger($1,$2)',[ids.branch,bank]),/private/);
+    assert.equal((await snapshot()).accounts.find(a=>a.id===bank).balance,null);
+   }finally{await db.exec("reset role;select set_config('test.user','',false);create or replace function can_manage_expense_branch(uuid,uuid) returns boolean language sql stable as $fn$select is_business_owner($1)$fn$;")}
+   assert.equal(Number(await balance(bank)),startBank+10);assert.equal(Number(await balance(person)),startPerson-10);
+   assert.equal(await scalar('select count(*) from bwc_fund_entries'),count+2);
+  });
+  await t.test('invalid named-bank transfers never leave a one-sided movement',async()=>{
+   const count=await scalar('select count(*) from bwc_fund_entries'),amount=await balance(person);
+   for(const patch of [{amount:9999999},{date:'2026-12-03'},{to:person},{to:crypto.randomUUID()},{confirmed:false}]){
+    await assert.rejects(call('transfer',{from:person,to:bank,amount:10,date:'2026-12-04',reference:'INVALID-NAMED-TRANSFER',confirmed:true,...patch}));
+    assert.equal(await scalar('select count(*) from bwc_fund_entries'),count);
+    assert.equal(await balance(person),amount);
+   }
+  });
   await db.exec(read('104_purchase_order_cash_categories.sql'));
   if(syncVariant==='live-upsert')await db.exec(`create unique index cash_transactions_branch_source_test on cash_transactions(branch_id,source_key);create or replace function public.sync_invoice_payment_cash(p_invoice_id uuid,p_branch_id uuid) returns jsonb language plpgsql security definer set search_path=public as $fn$
   declare v_invoice public.invoices%rowtype;v_rows integer;begin
