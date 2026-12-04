@@ -17,7 +17,7 @@
   }
   function details(row){
     var m=model(row),summary='<dl class="iph-totals"><div><dt>Invoice total</dt><dd>'+money(m.total)+'</dd></div><div><dt>Total paid</dt><dd>'+money(m.paid)+'</dd></div><div><dt>Balance</dt><dd>'+money(m.balance)+'</dd></div></dl>';
-    var table=m.payments.length?'<div class="iph-table-wrap"><table><thead><tr><th scope="col">Payment date</th><th scope="col">Method</th><th scope="col">Reference / note</th><th scope="col">Amount received</th></tr></thead><tbody>'+m.payments.map(function(p){return '<tr><td>'+esc(p.payment_date||'Not recorded')+'</td><td>'+esc(p.payment_method||'Not recorded')+'</td><td>'+esc([p.reference_number,p.notes].filter(Boolean).join(' · ')||'—')+'</td><td>'+money(p.amount)+'</td></tr>'}).join('')+'</tbody></table></div>':'<p>No individual payment entries recorded.</p>';
+    var table=m.payments.length?'<div class="iph-table-wrap"><table><thead><tr><th scope="col">Payment date</th><th scope="col">Method</th><th scope="col">Payment account / Receiver</th><th scope="col">Reference / note</th><th scope="col">Amount received</th></tr></thead><tbody>'+m.payments.map(function(p){return '<tr><td>'+esc(p.payment_date||'Not recorded')+'</td><td>'+esc(p.payment_method||'Not recorded')+'</td><td>'+esc(p.receiver_account_name||'Not recorded')+'</td><td>'+esc([p.reference_number,p.notes].filter(Boolean).join(' · ')||'—')+'</td><td>'+money(p.amount)+'</td></tr>'}).join('')+'</tbody></table></div>':'<p>No individual payment entries recorded.</p>';
     // Do not guess a date or method for older amounts without a ledger entry.
     var legacy=m.legacy>0.009?'<p class="iph-note"><b>Earlier recorded payment: '+money(m.legacy)+'</b><br>Included in total paid. Its payment date and method were not recorded in the payment history.</p>':'';
     var writeoff=m.writtenOff>0?'<p class="iph-note">Closed as unremitted collection: <b>'+money(m.writtenOff)+'</b>. This reduces the balance but is not a client payment.</p>':'';
@@ -25,7 +25,7 @@
   }
   async function read(db,scope,number){
     if(!db||!scope||!scope.businessId||!scope.branchId||!Number.isSafeInteger(number)||number<=0)throw Error('Invoice history is unavailable.');
-    var result=await db.from('invoices').select('id,business_id,branch_id,invoice_number,client_name,vehicle_make,plate_number,total_amount,amount_paid,invoice_payments(payment_date,payment_method,reference_number,notes,amount,created_at),invoice_balance_writeoffs(amount)').eq('business_id',scope.businessId).eq('branch_id',scope.branchId).eq('invoice_number',number).maybeSingle();
+    var result=await db.from('invoices').select('id,business_id,branch_id,invoice_number,client_name,vehicle_make,plate_number,total_amount,amount_paid,invoice_payments(receiver_account_name,payment_date,payment_method,reference_number,notes,amount,created_at),invoice_balance_writeoffs(amount)').eq('business_id',scope.businessId).eq('branch_id',scope.branchId).eq('invoice_number',number).maybeSingle();
     if(result.error)throw Error('Payment history could not load. Please retry.');
     var row=result.data;
     if(!row||row.business_id!==scope.businessId||row.branch_id!==scope.branchId||Number(row.invoice_number)!==number)throw Error('This invoice is unavailable in the current branch, or you do not have access.');

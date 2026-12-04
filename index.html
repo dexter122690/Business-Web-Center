@@ -843,18 +843,18 @@ document.addEventListener('click',function(event){
    document.addEventListener('bwc:branch-ready',cancelLineEdits);
    var observer=new MutationObserver(function(){decorateAll();refreshSummary()});observer.observe(document.getElementById('serviceList')||document.body,{childList:true,subtree:true});observer.observe(document.getElementById('partList')||document.body,{childList:true,subtree:true});decorateAll();
  })();
-  </script><script src="pms-rules.js?v=20261125-pms-payment"></script><script src="invoice-outbox.js?v=20261130-connected"></script><script src="invoice-late-review.js?v=20261204-owner-review"></script><script src="invoice-offline.js?v=20261123-offline-safe-late-review-20261204"></script><script src="invoice-save-actions.js?v=20261125-print-after-save"></script><script src="invoice-online.js?v=20261130-connected"></script><script src="invoice-tracker-link.js?v=20261130-connected2"></script>
+  </script><script src="pms-rules.js?v=20261125-pms-payment"></script><script src="invoice-outbox.js?v=20261130-connected-receivers-20261204"></script><script src="invoice-late-review.js?v=20261204-owner-review-receivers"></script><script src="invoice-offline.js?v=20261123-offline-safe-receivers-20261204"></script><script src="invoice-save-actions.js?v=20261125-print-after-save"></script><script src="invoice-payment-receivers.js?v=20261204-explicit-receivers"></script><script src="invoice-online.js?v=20261130-connected-receivers-20261204"></script><script src="invoice-tracker-link.js?v=20261130-connected2"></script>
 <script src="service-category-report.js?v=20261122-service-categories"></script>
 <script src="client-source-options.js?v=20260920-specific-sources"></script>
  <script src="invoice-discounts.js?v=20261112-line-editor-totals"></script>
 <script src="pms-client-history.js?v=20261125-pms-payment"></script>
-<script src="invoice-payments-online.js?v=20261123-offline-safe-funds-20261204"></script>
-<script src="invoice-payment-print.js?v=20261125-print-after-save"></script>
+<script src="invoice-payments-online.js?v=20261123-offline-safe-receivers-20261204"></script>
+<script src="invoice-payment-print.js?v=20261125-print-after-save-receivers-20261204"></script>
 <script src="invoice-pdf-actions.js?v=20260829"></script>
-<script src="invoice-payment-history.js?v=20261125-history-button"></script>
+<script src="invoice-payment-history.js?v=20261125-history-button-receivers-20261204"></script>
 <script src="expense-categories.js?v=20261121-category-register"></script>
 <script src="expense-online.js?v=20261121-complete-category-register-funds-20261204"></script>
-<link rel="stylesheet" href="cash-funds-online.css?v=20261204-bank-transfers"><script src="cash-funds-online.js?v=20261204-bank-transfers"></script><script src="cash-controls-online.js?v=20261204-funds"></script>
+<link rel="stylesheet" href="cash-funds-online.css?v=20261204-bank-transfers"><script src="cash-funds-online.js?v=20261204-payment-receivers"></script><script src="cash-controls-online.js?v=20261204-funds"></script>
 <script src="cash-controls-delete.js?v=20261002-physical-count-reconcile"></script>
 <script src="inventory-online.js?v=20260929-startup-restore"></script>
 <script src="vertical-layout.js?v=20261125-carwash-launch"></script>

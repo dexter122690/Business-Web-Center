@@ -1,9 +1,10 @@
 /* Rotate this cache whenever app-shell JavaScript changes.  The previous
    worker ignored query strings, so a request for a newer versioned script
    could incorrectly receive an older cached file. */
-const CACHE_NAME = 'bwc-invoice-offline-v68-late-review';
+const CACHE_NAME = 'bwc-invoice-offline-v69-payment-receivers';
 const OFFLINE_TOOLS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'];
 const APP_SHELL = [
+  '/invoice-payment-receivers.js?v=20261204-explicit-receivers',
   '/invoice-tracker-link.js?v=20261130-connected2',
   '/purchase-order-basecoat.js?v=20261201-po-cash',
   '/inventory-po-basecoat.js?v=20261130-connected',
@@ -24,11 +25,11 @@ const APP_SHELL = [
   '/app-config.js',
   '/site.webmanifest',
   '/pms-rules.js?v=20261125-pms-payment',
-  '/invoice-outbox.js?v=20261130-connected',
+  '/invoice-outbox.js?v=20261130-connected-receivers-20261204',
   '/global-search.js?v=20261123-single-search',
-  '/invoice-offline.js?v=20261123-offline-safe-late-review-20261204',
+  '/invoice-offline.js?v=20261123-offline-safe-receivers-20261204',
   '/invoice-save-actions.js?v=20261125-print-after-save',
-  '/invoice-online.js?v=20261130-connected',
+  '/invoice-online.js?v=20261130-connected-receivers-20261204',
   '/service-category-report.js?v=20261122-service-categories',
   '/payroll-v2-online.js?v=20261126-payroll-launch',
   '/staff-permissions.js?v=20261123-payroll-v2',
@@ -36,9 +37,9 @@ const APP_SHELL = [
   '/payroll-online.js?v=20261123-pause',
   '/invoice-discounts.js?v=20261112-line-editor-totals',
   '/invoice-payments-online.js?v=20261123-offline-safe',
-  '/invoice-payment-print.js?v=20261125-print-after-save',
+  '/invoice-payment-print.js?v=20261125-print-after-save-receivers-20261204',
   '/invoice-pdf-actions.js?v=20260829',
-  '/invoice-payment-history.js?v=20261125-history-button',
+  '/invoice-payment-history.js?v=20261125-history-button-receivers-20261204',
   '/client-source-options.js?v=20260920-specific-sources',
   '/pms-client-history.js?v=20261125-pms-payment',
   '/forms-folder-online.js?v=20261024',
@@ -91,5 +92,5 @@ self.addEventListener('fetch', function(event) {
   }));
 });
 self.addEventListener('message',function(event){
- if(event.data&&event.data.type==='BWC_OFFLINE_STATUS')event.waitUntil(caches.open(CACHE_NAME).then(async function(cache){var checks=await Promise.all(APP_SHELL.concat(OFFLINE_TOOLS).map(function(url){return cache.match(url)}));if(event.source)event.source.postMessage({type:'BWC_OFFLINE_STATUS',ready:checks.every(Boolean),version:68})}));
+ if(event.data&&event.data.type==='BWC_OFFLINE_STATUS')event.waitUntil(caches.open(CACHE_NAME).then(async function(cache){var checks=await Promise.all(APP_SHELL.concat(OFFLINE_TOOLS).map(function(url){return cache.match(url)}));if(event.source)event.source.postMessage({type:'BWC_OFFLINE_STATUS',ready:checks.every(Boolean),version:69})}));
 });

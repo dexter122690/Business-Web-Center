@@ -44,14 +44,15 @@
     }
     return '';
   }
-  function paymentRows(invoice){return (invoice.payments||invoice.invoice_payments||[]).map(function(p){return {date:p.date||p.payment_date||'',method:p.method||p.payment_method||'',reference:p.reference||p.reference_number||'',notes:p.notes||'',amount:Number(p.amount||0)}}).sort(function(a,b){return String(a.date).localeCompare(String(b.date))})}
+  function paymentRows(invoice){return (invoice.payments||invoice.invoice_payments||[]).map(function(p){return {id:p.id,receiver:p.receiver||p.receiver_account_name||'',date:p.date||p.payment_date||'',method:p.method||p.payment_method||'',reference:p.reference||p.reference_number||'',notes:p.notes||'',amount:Number(p.amount||0)}}).sort(function(a,b){return String(a.date).localeCompare(String(b.date))})}
   async function paymentsFromServer(invoice){
     var known=paymentRows(invoice),db=window.businessSupabase;
     if(!db||!invoice.remoteId||navigator.onLine===false)return known;
     try{
-      var result=await db.from('invoice_payments').select('payment_date,payment_method,reference_number,notes,amount,created_at').eq('invoice_id',invoice.remoteId).order('payment_date',{ascending:true}).order('created_at',{ascending:true});
+      var result=await db.from('invoice_payments').select('id,payment_date,payment_method,reference_number,notes,amount,created_at,receiver_account_name').eq('invoice_id',invoice.remoteId).order('payment_date',{ascending:true}).order('created_at',{ascending:true});
       if(result.error||!result.data)return known;
-      return result.data.map(function(p){return {date:p.payment_date||'',method:p.payment_method||'',reference:p.reference_number||'',notes:p.notes||'',amount:Number(p.amount||0)}});
+      var accounts=[];try{var destinations=await db.rpc('bwc_invoice_payment_accounts',{p_branch:localStorage.getItem('bwc-active-branch'),p_invoice:invoice.remoteId});if(!destinations.error)accounts=destinations.data||[]}catch(e){}
+      return result.data.map(function(p){return {id:p.id,receiver:p.receiver_account_name||(accounts.find(function(a){return a.payment_id===p.id})||{}).name||'',date:p.payment_date||'',method:p.payment_method||'',reference:p.reference_number||'',notes:p.notes||'',amount:Number(p.amount||0)}});
     }catch(e){return known}
   }
   async function printInvoice(id,outputMode){
@@ -65,10 +66,10 @@
     /* Older invoices may have a paid total from before installment records existed.
        Show that opening amount as the first entry instead of hiding it. */
     var listed=payments.reduce(function(sum,p){return sum+Number(p.amount||0)},0),opening=paid-listed;
-    if(opening>0.009)payments.unshift({date:invoice.paymentDate||invoice.date||'',method:invoice.method||'',reference:invoice.offlinePending?'Initial payment':'Opening recorded payment',notes:'',amount:opening});
+    if(opening>0.009)payments.unshift({date:invoice.paymentDate||invoice.date||'',method:invoice.method||'',reference:invoice.offlinePending?'Initial payment':'Opening recorded payment',receiver:invoice.offlinePending?invoice.paymentReceiverName||'':'',notes:'',amount:opening});
     var services=(invoice.services||[]).map(function(x){return '<tr><td>'+esc(x.n)+(x.d?' - '+esc(x.d):'')+'</td><td>'+amount(x.a)+'</td></tr>'}).join('')||'<tr><td colspan="2">No services added.</td></tr>';
     var parts=(invoice.parts||[]).map(function(x){return '<tr><td>'+esc(x.n)+' × '+Number(x.q||0)+'</td><td>'+amount(x.a||Number(x.q||0)*Number(x.p||0))+'</td></tr>'}).join('')||'<tr><td colspan="2">No replacement parts added.</td></tr>';
-    var paymentTable=payments.length?'<h3>Payment history</h3><table class="payments"><thead><tr><th>Date</th><th>Method</th><th>Reference / note</th><th>Amount received</th></tr></thead><tbody>'+payments.map(function(p){return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.method||'—')+'</td><td>'+esc([p.reference,p.notes].filter(Boolean).join(' · ')||'—')+'</td><td>'+amount(p.amount)+'</td></tr>'}).join('')+'</tbody></table>':'<p class="small">No installment records have been added yet.</p>';
+    var paymentTable=payments.length?'<h3>Payment history</h3><table class="payments"><thead><tr><th>Date</th><th>Method</th><th>Payment account / Receiver</th><th>Reference / note</th><th>Amount received</th></tr></thead><tbody>'+payments.map(function(p){return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.method||'—')+'</td><td>'+esc(p.receiver||'Not recorded')+'</td><td>'+esc([p.reference,p.notes].filter(Boolean).join(' · ')||'—')+'</td><td>'+amount(p.amount)+'</td></tr>'}).join('')+'</tbody></table>':'<p class="small">No installment records have been added yet.</p>';
     var identity=logo?'<img src="'+esc(logo)+'" alt="Company logo">':'<span class="logo">logo</span>';
     win.document.open();
     var discountSummary=discount>0?'<div class="summary-line"><span>Subtotal</span><b>'+amount(subtotal)+'</b></div><div class="summary-line discount"><span>Discount</span><b>- '+amount(discount)+'</b></div>':'';
@@ -106,7 +107,7 @@
     add('SERVICES',true,11);(invoice.services||[]).forEach(function(item){add(String(item.n||'')+(item.d?' - '+item.d:'')+'    '+amount(item.a),false,10)});if(!(invoice.services||[]).length)add('No services added.');
     add('PARTS',true,11);(invoice.parts||[]).forEach(function(item){add(String(item.n||'')+' x '+Number(item.q||0)+'    '+amount(item.a||Number(item.q||0)*Number(item.p||0)),false,10)});if(!(invoice.parts||[]).length)add('No replacement parts added.');
     add('');if(discount>0){add('Subtotal: '+amount(subtotal));add('Discount: - '+amount(discount));}add('TOTAL: '+amount(total),true,12);add('Total paid: '+amount(paid)+'    Balance remaining: '+amount(balance)+'    Status: '+String(invoice.status||'Pending'));
-    if(payments.length){add('');add('PAYMENT HISTORY',true,11);payments.forEach(function(payment){add([payment.date,payment.method,payment.reference||payment.notes,amount(payment.amount)].filter(Boolean).join(' | '))})}
+    if(payments.length){add('');add('PAYMENT HISTORY',true,11);payments.forEach(function(payment){add([payment.date,payment.method,'Payment account: '+(payment.receiver||'Not recorded'),payment.reference||payment.notes,amount(payment.amount)].filter(Boolean).join(' | '))})}
     add('');add('Prepared by: '+String(invoice.admin||'Assigned admin'));add('Received by: '+String(invoice.client||'Client'));
     var pageLines=48,pages=[];for(var start=0;start<lines.length;start+=pageLines)pages.push(lines.slice(start,start+pageLines));
     var objects=['<< /Type /Catalog /Pages 2 0 R >>',''];var pageIds=[],contentIds=[];

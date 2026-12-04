@@ -11,9 +11,9 @@
 ## Rules
 
 - Legacy `cash_transactions` CIB means cash **in hand**. CIH and petty cash read these original rows directly; do not copy them or add another opening balance.
-- New bank/named openings are separate balances. Openings lock after movement. Removing a name archives it only, and requires zero balance and no default receiver assignment.
+- New bank/named openings are separate balances. Openings lock after movement. Removing a name archives it only and requires zero balance.
 - Bank details are returned only to the owner and branch-specific approved viewers. Only the owner changes access or records bank cash-out. All cash-fund tables deny direct authenticated/anonymous API access.
-- One named digital receiver per branch handles future digital receipts. No default means new digital receipts are blocked with a setup instruction, not silently routed elsewhere.
+- Each digital receipt explicitly selects an active named receiver in its branch. There is no default receiver; blank, inactive and cross-branch selections are rejected.
 - New cash receipts enter CIH once. Checks are pending until the owner confirms actual bank credit. Historical receipts are never replayed.
 - Expense and PO receiving fund deductions commit atomically with their records. Retried connected manual-payment/expense requests use the same request ID. Voiding a new fund expense reverses its deduction; retaining spent cash needs an owner-reviewed correction.
 - Transfers are paired movements, not sales/expenses. Sharing drafts do not deduct; recording an actual completed payout deducts once and locks the month. Historical shareholder allocations stay frozen. Contingency allocations are planning figures, not bank withdrawals.
@@ -42,3 +42,13 @@
 - The owner verifies the receipt, possible existing invoices, duplicates and actual opening funds. If already included, upload records the invoice and payment without adding cash again. If genuinely missing, upload creates one separately labelled opening reconciliation; it does not rewrite the opening amount or actual invoice/payment dates.
 - A reviewed opening must still match at upload. Only the original staff user can explicitly upload the exact approved saved request. Rejected duplicate copies remain held and are not deleted. A repeated successful upload returns its original receipt.
 - Publish and verify using isolated fictional data. Do not request, approve, reject or retry real pending invoices as part of deployment.
+
+## Explicit invoice payment receivers
+
+- Apply migration 111 before publishing the receiver module and service worker v69. Installation adds nullable payment snapshots and checked functions/triggers; it does not rewrite old payments, balances, openings, approvals or stored route snapshots. Verify all existing table fingerprints in the same transaction, excluding only the two new nullable columns.
+- Cash continues to CIH; checks enter CIB only after the existing confirmed-clearing action. GCash, Maya, online banking/bank transfer and credit card payments require an explicit active named receiver for every initial or installment payment. The invoice admin/preparer is unrelated to its receiver.
+- Remove default controls from the interface. Legacy default flags become inert metadata; they are not replayed or used for routing. Attempts to create a new default assignment are rejected on the server.
+- Receiver names are saved with each payment. Printed history separates Method from Payment account / Receiver and reads old saved route snapshots where available. Missing historical receiver data is shown as Not recorded, never inferred from today's default, account name or preparer.
+- Preserve immutable pending requests and recovery backups. Old digital copies with no receiver require explicit owner review, including copies dated on/after opening. Review records the chosen account without silently routing to a former default. Existing approved reviews retain their original fingerprint and manual-upload requirement.
+- The receiver-choice RPC exposes only active named IDs/names to branch invoice editors, not balances or bank details. Payment snapshot lookup is restricted to an authorized exact branch/invoice. Private financial tables remain inaccessible directly.
+- Validation: 777 regression tests passed, including isolated database installation fingerprints, no-default enforcement, branch isolation, installments with different receivers, retry idempotency, frozen names, legacy owner review, cash/check routing and print snapshots. Browser checks use fictional local transactions only; never upload real pending copies during deployment.

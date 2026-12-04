@@ -76,3 +76,13 @@ test('HTML and PDF capture share the corrected branded print; staff upload notic
  const print=read('invoice-payment-print.js'),offline=read('invoice-offline.js');assert.match(print,/win=await printInvoice\(id,'capture'\)/);assert.match(offline,/invoice\(s\) waiting to upload/);assert.match(offline,/not yet confirmed online/);
  for(const file of ['invoice-online.js','invoice-payment-print.js','sw.js'])new vm.Script(read(file));
 });
+
+test('printed payment method and receiver are separate; prepared-by is not the money receiver',async()=>{
+ const p=printer({invoice:{method:'GCash',paymentReceiverName:'QA Harry',admin:'QA Encoder'}}),w=await p.print();
+ assert.match(w.html,/<th>Payment account \/ Receiver<\/th>/);assert.match(w.html,/<td>GCash<\/td><td>QA Harry<\/td>/);assert.match(w.html,/<b>QA Encoder<\/b><small>Prepared by/);
+});
+test('online print uses saved route label for older payments, never the current holder/default',async()=>{
+ const p=printer({invoice:{remoteId:'qa-invoice',method:'GCash'}});p.context.navigator.onLine=true;
+ p.window.businessSupabase={from(){const q={select(){return q},eq(){return q},order(){return q},then(resolve){return Promise.resolve({data:[{id:'qa-payment',payment_date:'2026-12-03',payment_method:'GCash',amount:2000}]}).then(resolve)}};return q},rpc:async()=>({data:[{payment_id:'qa-payment',name:'Original receiver <Harry>'}]})};
+ const w=await p.print();assert.match(w.html,/Original receiver &lt;Harry&gt;/);assert.match(w.html,/<td>GCash<\/td>/);assert.doesNotMatch(w.html,/<Harry>/);
+});

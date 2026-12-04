@@ -8,7 +8,7 @@
  var holdPrefix='bwc-invoice-review-hold:';
  function held(record){try{return localStorage.getItem(holdPrefix+record.requestId)||''}catch(e){return errors[record.requestId]||''}}
  function hold(record,message){errors[record.requestId]=message;try{localStorage.setItem(holdPrefix+record.requestId,message)}catch(e){}}
- function needsReview(message){return /before the cash account opening|on hold for owner review|review is complete.*Retry upload/i.test(message||'')}
+ function needsReview(message){return /before the cash account opening|on hold for owner review|review is complete.*Retry upload|Pending saved copies require owner review/i.test(message||'')}
  function heldNotice(record){var notice=held(record);return notice?'<p role="status"><b>On hold — owner review needed.</b> '+esc(notice)+'</p><button type="button" data-outbox-review="'+record.requestId+'">Request owner review</button>':(errors[record.requestId]?'<p role="status">'+esc(errors[record.requestId])+'</p>':'')}
 
  function timeout(promise){return new Promise(function(resolve,reject){var timer=setTimeout(function(){reject(Error('Connection timed out. The local copy is kept; retrying will not duplicate it.'))},15000);Promise.resolve(promise).then(function(v){clearTimeout(timer);resolve(v)},function(e){clearTimeout(timer);reject(e)})})}
