@@ -33,3 +33,12 @@
 - Both reuse the existing atomic `transfer` operation: equal cash-out/cash-in entries, sufficient-funds checks, actual date/reference and confirmation, plus request and reference duplicate protection. No new migration or balance initialization is required.
 - A completed transfer refreshes the named ledger and cash cards. Bank balances remain private; staff permitted to record a deposit see only the named source balance. Purchases still belong in Expenses, not these transfer forms.
 - Verify with fictional local transactions only. Publishing this interface does not post any live movement or initiate a real bank transaction.
+
+## Late-encoded invoices before cash opening
+
+- Apply migration 110 before publishing the versioned invoice review scripts. It preserves the existing atomic creator behind a private checked wrapper. Installation does not upload any saved copies, approve reviews or change financial records.
+- Pre-opening failures stay on hold on the original staff browser. Preserve its recovery backup and immutable request IDs. Automatic retries skip held copies; even older clients cannot upload an approved review without the updated manual Retry upload flag.
+- Staff explicitly send a review request from the saved copy. The owner can review it from another laptop in Invoice Making → Late-payment reviews. Sending or deciding a review does not create an invoice or cash entry.
+- The owner verifies the receipt, possible existing invoices, duplicates and actual opening funds. If already included, upload records the invoice and payment without adding cash again. If genuinely missing, upload creates one separately labelled opening reconciliation; it does not rewrite the opening amount or actual invoice/payment dates.
+- A reviewed opening must still match at upload. Only the original staff user can explicitly upload the exact approved saved request. Rejected duplicate copies remain held and are not deleted. A repeated successful upload returns its original receipt.
+- Publish and verify using isolated fictional data. Do not request, approve, reject or retry real pending invoices as part of deployment.

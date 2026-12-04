@@ -19,12 +19,12 @@ test('quota/corruption fail safely, legacy queues stay untouched and backups ret
  assert.throws(()=>Q.request(scope(),{...invoice(),remoteId:'existing'},crypto),/review/);
 });
 function engine(){
- const s=storage(),q=Q.create(s),calls=[],saved=[];let current=scope(),actor=user,available=true,allowed=true,lost=false;const receipts=new Map();
- const client={auth:{getSession:async()=>({data:{session:{user:actor?{id:actor}:null}}})},rpc:async(name,args)=>{calls.push({name,args});if(!available)return {error:{message:'Network unavailable'}};if(name==='can_manage_invoice_branch')return {data:allowed};assert.equal(name,'create_invoice_from_outbox');if(!allowed)return {error:{message:'Permission denied'}};let result=receipts.get(args.p_request_id);if(!result){result={request_id:args.p_request_id,business_id:args.p_business_id,branch_id:args.p_branch_id,created_by:actor,invoice_id:crypto.randomUUID(),invoice_number:receipts.size+1};receipts.set(args.p_request_id,result)}if(lost){lost=false;return {error:{message:'Response lost'}}}return {data:result}}};
+ const s=storage(),q=Q.create(s),calls=[],saved=[];let current=scope(),actor=user,available=true,allowed=true,lost=false,blocked='';const receipts=new Map();
+ const client={auth:{getSession:async()=>({data:{session:{user:actor?{id:actor}:null}}})},rpc:async(name,args)=>{calls.push({name,args});if(!available)return {error:{message:'Network unavailable'}};if(name==='can_manage_invoice_branch')return {data:allowed};assert.equal(name,'create_invoice_from_outbox');if(blocked)return {error:{message:blocked}};if(!allowed)return {error:{message:'Permission denied'}};let result=receipts.get(args.p_request_id);if(!result){result={request_id:args.p_request_id,business_id:args.p_business_id,branch_id:args.p_branch_id,created_by:actor,invoice_id:crypto.randomUUID(),invoice_number:receipts.size+1};receipts.set(args.p_request_id,result)}if(lost){lost=false;return {error:{message:'Response lost'}}}return {data:result}}};
  const listeners={},window={crypto,addEventListener:(event,fn)=>listeners[event]=fn},navigator={onLine:true},document={getElementById:()=>null,addEventListener(){}};
  vm.runInNewContext(fs.readFileSync(path.join(root,'invoice-offline.js'),'utf8'),{window,navigator,document,localStorage:s,BwcInvoiceOutbox:Q,setTimeout,clearTimeout,setInterval(){},console,Blob,URL,alert(){},confirm:()=>false});
  const api=window.BwcInvoiceOffline;api.configure({db:()=>client,scope:()=>({...current}),refresh:async()=>{},saved:r=>saved.push(r)});
- return {api,s,q,calls,saved,receipts,navigator,listeners,branch(id){current.branchId=id},actor(id){actor=id;current.userId=id},network(value){available=value},allowed(value){allowed=value},loseResponse(){lost=true}};
+ return {api,s,q,calls,saved,receipts,navigator,listeners,branch(id){current.branchId=id},actor(id){actor=id;current.userId=id},network(value){available=value},allowed(value){allowed=value},loseResponse(){lost=true},block(message){blocked=message}};
 }
 test('original branch survives switching and partial responses retry once',async()=>{
  const h=engine();await h.api.verify();h.navigator.onLine=false;const r=await h.api.saveNew(invoice());assert.equal(h.q.list().rows.length,1);h.branch(other);h.navigator.onLine=true;h.loseResponse();await h.api.sync();assert.equal(h.receipts.size,1);assert.equal(h.q.list().rows.length,1);await h.api.sync();assert.equal(h.receipts.size,1);assert.equal(h.q.list().rows.length,0);assert.equal(h.saved[0].branch_id,branch);assert.equal(h.saved[0].request_id,r.requestId);
@@ -32,6 +32,21 @@ test('original branch survives switching and partial responses retry once',async
 test('network failure while browser says online queues safely; account changes and denied permissions do not upload',async()=>{
  const h=engine();await h.api.verify();h.network(false);await h.api.saveNew(invoice());await h.api.sync();assert.equal(h.q.list().rows.length,1);h.network(true);h.actor(second);await h.api.sync();assert.equal(h.receipts.size,0);assert.equal(h.q.list().rows.length,1);h.actor(user);h.allowed(false);await h.api.sync();assert.equal(h.receipts.size,0);assert.equal(h.q.list().rows.length,1);await assert.rejects(h.api.saveNew(invoice()),/cannot create/);
 });
+test('pre-opening failures stay held through auto retry; manual retry preserves request and exact dates',async()=>{
+ const h=engine();await h.api.verify();const record=await h.api.saveNew(invoice()),original=JSON.stringify(record);
+ h.block('Payment date is before the cash account opening. This saved invoice needs owner review; keep the actual received date.');
+ await h.api.sync();const count=h.calls.length;
+ assert.equal(h.q.list().rows.length,1);assert.equal(h.receipts.size,0);
+ await h.api.sync();assert.equal(h.calls.length,count);
+ assert.equal(h.s.getItem(Q.PREFIX+record.requestId),original);
+ h.block('');await h.api.sync();assert.equal(h.receipts.size,0);
+ await h.api.sync({manual:true});assert.equal(h.receipts.size,1);assert.equal(h.q.list().rows.length,0);
+ const sent=h.calls.filter(c=>c.name==='create_invoice_from_outbox').at(-1).args;
+ assert.equal(sent.p_request_id,record.requestId);assert.equal(sent.p_payment.date,record.invoice.paymentDate);
+ assert.equal(sent.p_payment.late_review_upload,true);
+ assert.equal(h.s.getItem('bwc-invoice-review-hold:'+record.requestId),null);
+});
+
 test('offline preparation expires and full storage never reports a saved invoice',async()=>{
  const h=engine();h.navigator.onLine=false;await assert.rejects(h.api.saveNew(invoice()),/not ready/);h.navigator.onLine=true;await h.api.verify();h.navigator.onLine=false;
  const grant=[...h.s.data.keys()].find(k=>k.startsWith('bwc-invoice-offline-ready:'));h.s.setItem(grant,Date.now()-86400001);await assert.rejects(h.api.saveNew(invoice()),/not ready/);h.s.setItem(grant,Date.now());
