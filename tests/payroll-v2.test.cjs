@@ -557,7 +557,7 @@ test('online PostgreSQL permissions, immutable PDFs and safe correction',{skip:!
   await db.exec(sql);assert.equal((await db.query("select pg_get_functiondef('payroll_v2_check_agreements(jsonb,jsonb)'::regprocedure) d")).rows[0].d,definition);
   assert.equal((await db.query("select has_function_privilege('authenticated','payroll_v2_check_agreements(jsonb,jsonb)','execute') allowed")).rows[0].allowed,false);
  });
- await t.test('batch-cache migration preserves fingerprints, validation, data, permissions and exact rollback',async()=>{
+ await t.test('batch-cache migration preserves fingerprints, validation, data, permissions and exact rollback',async t=>{
   const sql=fs.readFileSync(path.join(ROOT,'supabase/101_payroll_validation_batch_cache.sql'),'utf8'),rollback=fs.readFileSync(path.join(ROOT,'supabase/repairs/rollback_101_payroll_validation_batch_cache.sql'),'utf8');
   const K=require('../payroll-v2/contract-ledger.js');let serial=0;const uid=()=>`batch-${++serial}`;
   let s=S.save(W.selectWeek(seed(),'2026-09-12'),'painter',[
@@ -604,7 +604,31 @@ test('online PostgreSQL permissions, immutable PDFs and safe correction',{skip:!
   for(const f of original)await db.exec(f.definition.replace(/\r?\n/g,'\r\n'));const windows=await defs();
   await db.exec(sql);await db.exec(sql);await verify();await db.exec(rollback);assert.deepEqual(await defs(),windows);
   for(const f of original)await db.exec(f.definition);await db.exec(sql);await verify();assert.deepEqual(await defs(),installed);
-  // The following existing end-to-end tests now run with 101 installed too:
+  await t.test('compact cross-date input preserves every outcome, archive and permission, with exact rollback',async()=>{
+   const compactSql=fs.readFileSync(path.join(ROOT,'supabase/113_payroll_cross_date_compact_context.sql'),'utf8');
+   const undoCompact=fs.readFileSync(path.join(ROOT,'supabase/repairs/rollback_113_payroll_cross_date_compact_context.sql'),'utf8');
+   const padded=state=>({...structuredClone(state),retainedPaydayCopies:[{id:'synthetic-large-archive',snapshot:{notes:'unchanged history '.repeat(180000)}}]});
+   const paddedCases=cases.map(([label,old,next])=>[label,padded(old),padded(next)]),baseline=[];
+   for(const [label,old,next] of paddedCases)baseline.push({label,...await outcome('payroll_v2_check_cross_date',old,next)});
+   const check=async()=>{
+    await verify();const actual=[];
+    for(const [label,old,next] of paddedCases)actual.push({label,...await outcome('payroll_v2_check_cross_date',old,next)});
+    assert.deepEqual(actual,baseline);assert.deepEqual(await snapshot(),before);
+    assert.equal((await db.query("select has_function_privilege('authenticated','payroll_v2_check_cross_date(jsonb,jsonb)','execute') allowed")).rows[0].allowed,false);
+   };
+   await db.exec(compactSql);await db.exec(compactSql);await check();
+   assert.deepEqual((await defs()).map(x=>x.proacl),installed.map(x=>x.proacl));
+   await db.exec(undoCompact);await db.exec(undoCompact);assert.deepEqual(await defs(),installed);
+   for(const f of installed)await db.exec(f.definition.replace(/\r?\n/g,'\r\n'));const crlf=await defs();
+   await db.exec(compactSql);await check();await db.exec(undoCompact);assert.deepEqual(await defs(),crlf);
+   for(const f of installed)await db.exec(f.definition);
+   const helper=(await db.query("select pg_get_functiondef('payroll_v2_ledger_rows(jsonb)'::regprocedure) d")).rows[0].d;
+   await db.exec(helper.replace('with sheets as','/* Future retainedPaydayCopies dependency */ with sheets as'));
+   await assert.rejects(db.exec(compactSql),/now needs archived copies/);await db.exec('rollback');
+   assert.deepEqual(await defs(),installed);await db.exec(helper);
+   await db.exec(compactSql);await check();
+  });
+  // The following existing end-to-end tests now run with 101 and 113 installed:
   // restart, undo, both-branch editor saves, receipts, daily releases, stale
   // revision, locked history, duplicate receipts and access-control checks.
  });

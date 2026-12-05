@@ -47,6 +47,11 @@ async function run(){
  for(const [name,args] of checks.filter(([name])=>name!=='payroll_v2_save'))await time(name,args);
  await db.query('update payroll_v2_workspaces set state=$1,revision=1 where business_id=$2 and branch_id=$3',[oldJson,b,r]);
  await time('payroll_v2_save',[b,r,1,newJson,'[]']);
+ console.log('Applying compact cross-date context update 113 to isolated database only');
+ await db.exec(fs.readFileSync(path.join(ROOT,'supabase/113_payroll_cross_date_compact_context.sql'),'utf8'));
+ for(const [name,args] of checks.filter(([name])=>name!=='payroll_v2_save'))await time(name,args);
+ await db.query('update payroll_v2_workspaces set state=$1,revision=1 where business_id=$2 and branch_id=$3',[oldJson,b,r]);
+ await time('payroll_v2_save',[b,r,1,newJson,'[]']);
  await db.close();
 }
 run().catch(error=>{console.error(error.message);process.exitCode=1});
