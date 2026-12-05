@@ -49,6 +49,5 @@ test('Invoice Making no longer loads or writes a separate repair order; old DB h
  assert.doesNotMatch(shell,/<script[^>]+src="repair-orders-online/);assert.doesNotMatch(sw,/repair-orders-online/);
  vm.runInNewContext(legacy,{});assert.doesNotMatch(legacy,/\.from\(|addEventListener|localStorage|supabase\.storage/);
  assert.ok(fs.existsSync(path.join(root,'../supabase/018_service_repair_orders.sql')));
- assert.match(sw,/v75-payroll-job-orders/);assert.match(sw,/version:75/);
+ const cacheVersion=sw.match(/bwc-invoice-offline-v(\d+)-/)[1];assert.ok(Number(cacheVersion)>=75);assert.ok(sw.includes('version:'+cacheVersion));
 });
-
