@@ -4,37 +4,75 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const visibleAccounts=state=>(state?.accounts||[]).filter(a=>a.kind!=='bank'||state.bank_visible);
  const money=n=>'PHP '+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ function monthRange(year,month){
+  const y=Number(year),m=Number(month);if(!Number.isInteger(y)||y<1900||y>9999||!Number.isInteger(m)||m<0||m>11)throw Error('Choose a valid month and year.');
+  const prefix=String(y).padStart(4,'0')+'-'+String(m+1).padStart(2,'0');
+  return {from:prefix+'-01',to:prefix+'-'+new Date(Date.UTC(y,m+1,0)).getUTCDate(),label:months[m]+' '+y};
+ }
+ function currentPeriod(now=new Date()){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit'}).formatToParts(now);
+  return {year:Number(parts.find(p=>p.type==='year').value),month:Number(parts.find(p=>p.type==='month').value)-1};
+ }
+ function directionRows(rows,direction){return rows.filter(r=>direction==='in'?Number(r.amount)>0:Number(r.amount)<0);}
+ function movementHtml(r){return '<li class="cash-compact-row"><div class="cash-compact-line"><time>'+esc(r.date)+'</time><strong>'+money(Math.abs(Number(r.amount)))+'</strong></div><p>'+esc(r.description||r.type)+'</p>'+(r.reference?'<small>Ref: '+esc(r.reference)+'</small>':'')+'<small>Running balance: '+money(r.balance)+'</small>'+(r.status!=='Recorded'?'<span class="cash-record-status">'+esc(r.status)+'</span>':'')+(r.correction_reason?'<small>'+esc(r.correction_reason)+'</small>':'')+(r.can_correct?'<button type="button" data-history-correct="'+esc(r.id)+'">Reverse / Correct</button>':'')+'</li>';}
  function mount(win){
   const doc=win.document,$=s=>doc.querySelector(s),branch=()=>win.localStorage.getItem('bwc-active-branch')||'';
-  let state=null,rows=[],generation=0,historyTicket=0,filter={account:'',from:'',to:'',offset:0},timer=0;
+  const initial=()=>({account:'',...currentPeriod()});
+  let state=null,rows=[],generation=0,historyTicket=0,filter=initial(),timer=0,report=null,limits={in:8,out:8},moreBusy=false;
   const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
   async function rpc(name,args){const db=win.getBusinessSupabaseClient?.();if(!db)throw Error('Connect online to view cash records.');const r=await db.rpc(name,args);if(r.error)throw Error(r.error.message);return r.data;}
-  function reset(){generation++;historyTicket++;state=null;rows=[];filter={account:'',from:'',to:'',offset:0};$('#bwcCashHistory')?.remove();doc.querySelectorAll('[data-cash-correction-dialog]').forEach(d=>d.close());}
+  function reset(){generation++;historyTicket++;state=null;rows=[];report=null;filter=initial();$('#bwcCashHistory')?.remove();doc.querySelectorAll('[data-cash-correction-dialog]').forEach(d=>d.close());}
   function shell(){
    if(!state?.enabled||state.branch_id!==branch()||!$('#expenses'))return;
    let panel=$('#bwcCashHistory');if(panel)return panel;
    panel=doc.createElement('section');panel.id='bwcCashHistory';panel.className='card cash-history';
-   panel.innerHTML='<div class="fund-heading"><div><div class="k">Cash movement history</div><h2>Cash in & cash out</h2></div><div class="fund-actions"><button type="button" data-history-petty-in>Add to Petty Cash</button><button type="button" data-history-petty-out>Return from Petty Cash</button></div></div><p>Choose one fund to see its receipts, expenses and transfers. Running balances include earlier records; transfers are not counted as new expenses.</p><div class="cash-history-filters"><label>Cash fund<select id="cashHistoryAccount"></select></label><label>From date<input id="cashHistoryFrom" type="date"></label><label>To date<input id="cashHistoryTo" type="date"></label><button type="button" data-history-refresh>Apply / Refresh</button><button type="button" data-history-clear>All dates</button></div><div data-history-result aria-live="polite"></div><p data-history-error class="fund-error" role="alert"></p><p class="fund-hint">Recorded purchases stay in Expenses. Only connected transfers have an owner correction action; older cash records remain read-only here.</p>';
-   const anchor=$('#bwcFundExpenses');if(anchor)anchor.after(panel);else $('#expenses').prepend(panel);
+   panel.innerHTML='<div class="k">Cash movement history</div><h2 data-history-title>Cash In / Cash Out</h2><div class="cash-history-filters"><label>Cash fund<select id="cashHistoryAccount"></select></label><label>Cash month<select id="cashHistoryMonth">'+months.map((m,i)=>'<option value="'+i+'">'+m+'</option>').join('')+'</select></label><label>Cash year<select id="cashHistoryYear"></select></label><button type="button" data-history-refresh>Refresh</button></div><div data-history-overview aria-live="polite"></div><details id="cashHistoryDetails" class="expense-fold"><summary><span class="fold-show">Show cash records</span><span class="fold-hide">Hide cash records</span><small data-history-count></small></summary><div data-history-result></div><p class="fund-hint">Transfers are not new expenses. Only connected transfers have an owner correction action; older cash records remain read-only.</p></details><div class="fund-actions"><button type="button" data-history-petty-in>Add to Petty Cash</button><button type="button" data-history-petty-out>Return from Petty Cash</button></div><p data-history-error class="fund-error" role="alert"></p>';
+   const anchor=$('#bwcFundExpenses');if(anchor)anchor.after(panel);else $('#expenses').append(panel);
    panel.querySelector('[data-history-petty-in]').hidden=!state.can_transfer;panel.querySelector('[data-history-petty-out]').hidden=!state.can_transfer;
    return panel;
   }
   function controls(panel){
-   const accounts=visibleAccounts(state);if(!accounts.some(a=>a.id===filter.account))filter.account=accounts.find(a=>a.kind==='cih')?.id||accounts[0]?.id||'';
+   const accounts=visibleAccounts(state);if(!accounts.some(a=>a.id===filter.account))filter.account=accounts.find(a=>a.kind==='petty')?.id||accounts[0]?.id||'';
    $('#cashHistoryAccount').innerHTML=accounts.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===filter.account?'selected':'')+'>'+esc(a.name)+(a.archived?' · archived':'')+'</option>').join('');
-   $('#cashHistoryFrom').value=filter.from;$('#cashHistoryTo').value=filter.to;
-   panel.querySelector('[data-history-petty-in]').hidden=!state.can_transfer;panel.querySelector('[data-history-petty-out]').hidden=!state.can_transfer;
+   const selected=accounts.find(a=>a.id===filter.account);panel.querySelector('[data-history-title]').textContent=(selected?.name||'Cash fund')+' — Cash In / Cash Out';
+   $('#cashHistoryMonth').value=String(filter.month);
+   const maxYear=Math.max(currentPeriod().year+1,filter.year);$('#cashHistoryYear').innerHTML=Array.from({length:maxYear-1899},(_,i)=>maxYear-i).map(y=>'<option '+(y===filter.year?'selected ':'')+'value="'+y+'">'+y+'</option>').join('');
+   const petty=state.can_transfer&&selected?.kind==='petty'&&!selected.archived;
+   panel.querySelector('[data-history-petty-in]').hidden=!petty;panel.querySelector('[data-history-petty-out]').hidden=!petty;
+  }
+  function renderReport(){
+   const panel=$('#bwcCashHistory');if(!panel||!report)return;
+   const period=monthRange(filter.year,filter.month),a=visibleAccounts(state).find(a=>a.id===filter.account);
+   panel.querySelector('[data-history-overview]').innerHTML='<div class="cash-history-totals"><div><span>Current balance · all dates</span><strong>'+money(a?.balance)+'</strong></div><div class="cash-total-in"><span>Cash In · '+esc(period.label)+'</span><strong>'+money(report.cash_in)+'</strong></div><div class="cash-total-out"><span>Cash Out · '+esc(period.label)+'</span><strong>'+money(report.cash_out)+'</strong></div></div>';
+   panel.querySelector('[data-history-count]').textContent=period.label+' · '+report.total+' records';
+   panel.querySelector('[data-history-result]').innerHTML='<p class="cash-month-balances">Month opening: <b>'+money(report.opening)+'</b><span>Month closing: <b>'+money(report.closing)+'</b></span></p><div class="cash-compact-columns">'+['in','out'].map(direction=>{
+    const items=directionRows(rows,direction),title=direction==='in'?'Cash In':'Cash Out',shown=items.slice(0,limits[direction]);
+    return '<section class="cash-compact-list cash-list-'+direction+'"><h3>'+title+'</h3><ul>'+shown.map(movementHtml).join('')+'</ul>'+(!shown.length?'<p class="cash-empty">'+(rows.length<report.total?'No '+title.toLowerCase()+' in the loaded records. Use Show more to check earlier entries.':'No '+title.toLowerCase()+' this month.')+'</p>':'')+((items.length>limits[direction]||rows.length<report.total)?'<button type="button" data-history-more="'+direction+'" '+(moreBusy?'disabled':'')+'>Show more '+title+'</button>':'')+'</section>';
+   }).join('')+'</div>';
   }
   async function history(){
-   const panel=shell();if(!panel)return;const b=branch(),ticket=++historyTicket,current={...filter};rows=[];
-   const result=panel.querySelector('[data-history-result]'),error=panel.querySelector('[data-history-error]');error.textContent='';result.textContent='Loading cash history…';
+   const panel=shell();if(!panel)return;controls(panel);const b=branch(),ticket=++historyTicket,current={...filter},period=monthRange(current.year,current.month);rows=[];report=null;limits={in:8,out:8};moreBusy=false;
+   const result=panel.querySelector('[data-history-result]'),error=panel.querySelector('[data-history-error]');error.textContent='';result.textContent='Loading cash history…';panel.querySelector('[data-history-overview]').textContent='Loading monthly totals…';panel.querySelector('[data-history-count]').textContent=period.label;
    if(!current.account){result.textContent='No cash funds available.';return;}
    try{
-    const data=await rpc('bwc_funds_movement_history',{p_branch:b,p_account:current.account,p_from:current.from||null,p_to:current.to||null,p_offset:current.offset});
+    const data=await rpc('bwc_funds_movement_history',{p_branch:b,p_account:current.account,p_from:period.from,p_to:period.to,p_offset:0});
     if(ticket!==historyTicket||b!==branch()||!panel.isConnected||!state?.enabled||!visibleAccounts(state).some(a=>a.id===current.account))return;
-    rows=data.rows||[];const summary=[['Opening before range',data.opening],['Cash in — selected range',data.cash_in],['Cash out — selected range',data.cash_out],['Closing at range end',data.closing]];
-    result.innerHTML='<div class="cash-history-totals">'+summary.map(([label,n])=>'<div><span>'+label+'</span><strong>'+money(n)+'</strong></div>').join('')+'</div><div class="fund-sheet-wrap"><table class="fund-sheet"><caption>'+esc(data.account.name)+' · cash movement history</caption><thead><tr>'+['Date','Movement / route','Reference','Cash in','Cash out','Running balance','Status / action'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.date)+'</td><td><b>'+esc(r.type)+'</b><br>'+esc(r.description)+'</td><td>'+esc(r.reference)+'</td><td class="num cash-positive">'+(r.amount>0?money(r.amount):'—')+'</td><td class="num">'+(r.amount<0?money(-r.amount):'—')+'</td><td class="num">'+money(r.balance)+'</td><td>'+esc(r.status)+(r.correction_reason?'<small class="cash-correction-reason">'+esc(r.correction_reason)+'</small>':'')+(r.can_correct?'<button type="button" data-history-correct="'+esc(r.id)+'">Reverse / Correct</button>':'')+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="7">No cash movements in this date range.</td></tr>')+'</tbody></table></div><div class="fund-actions"><button type="button" data-history-prev '+(current.offset===0?'disabled':'')+'>Previous</button><span>'+ (data.total?current.offset+1:0)+'–'+(current.offset+rows.length)+' of '+data.total+' records</span><button type="button" data-history-next '+(current.offset+rows.length>=data.total?'disabled':'')+'>Next</button></div>';
-   }catch(e){if(ticket===historyTicket&&panel.isConnected){result.textContent='Cash history could not be loaded. No records were changed.';error.textContent=e.message;}}
+    report=data;rows=data.rows||[];renderReport();
+   }catch(e){if(ticket===historyTicket&&panel.isConnected){panel.querySelector('[data-history-overview]').textContent='Monthly totals unavailable.';result.textContent='Cash history could not be loaded. No records were changed.';error.textContent=e.message;}}
+  }
+  async function more(direction){
+   if(moreBusy||!report)return;const ticket=historyTicket,b=branch(),current={...filter},period=monthRange(current.year,current.month);moreBusy=true;const target=limits[direction]+8;renderReport();
+   try{
+    while(directionRows(rows,direction).length<target&&rows.length<report.total){
+     const next=await rpc('bwc_funds_movement_history',{p_branch:b,p_account:current.account,p_from:period.from,p_to:period.to,p_offset:rows.length});
+     if(ticket!==historyTicket||b!==branch())return;
+     if(['total','cash_in','cash_out','opening','closing'].some(k=>next[k]!==report[k])||!next.rows?.length||next.rows.some(r=>rows.some(old=>old.id===r.id)))throw Error('Cash history changed. Refresh before showing more records.');
+     rows.push(...next.rows);
+    }
+    if(ticket===historyTicket)limits[direction]=target;
+   }catch(e){if(ticket===historyTicket&&$('#bwcCashHistory'))$('#bwcCashHistory [data-history-error]').textContent=e.message;}
+   finally{if(ticket===historyTicket){moreBusy=false;renderReport();}}
   }
   async function load(){
    const b=branch(),ticket=++generation;if(!b)return;
@@ -59,17 +97,15 @@
   }
   doc.addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;const d=button.dataset;
    if('historyPettyIn'in d||'historyPettyOut'in d){const petty=state?.accounts.find(a=>a.kind==='petty'&&!a.archived);if(petty)win.BWCFunds?.openTransfer('historyPettyOut'in d?{from:petty.id}:{to:petty.id});}
-   else if('historyRefresh'in d){filter={account:$('#cashHistoryAccount').value,from:$('#cashHistoryFrom').value,to:$('#cashHistoryTo').value,offset:0};history();}
-   else if('historyClear'in d){filter.from=filter.to='';filter.offset=0;controls(shell());history();}
-   else if('historyPrev'in d||'historyNext'in d){filter.offset=Math.max(0,filter.offset+('historyNext'in d?100:-100));history();}
+   else if('historyRefresh'in d){load();}
+   else if(d.historyMore){more(d.historyMore);}
    else if(d.historyCorrect){const row=rows.find(r=>r.id===d.historyCorrect);if(row)correction(row);}
   });
-  doc.addEventListener('input',e=>{if(e.target.id==='cashHistoryFrom'){filter.from=e.target.value;filter.offset=0;}if(e.target.id==='cashHistoryTo'){filter.to=e.target.value;filter.offset=0;}});
-  doc.addEventListener('change',e=>{if(e.target.id==='cashHistoryAccount'){filter.account=e.target.value;filter.offset=0;history();}});
+  doc.addEventListener('change',e=>{if(['cashHistoryAccount','cashHistoryMonth','cashHistoryYear'].includes(e.target.id)){filter={account:$('#cashHistoryAccount').value,month:Number($('#cashHistoryMonth').value),year:Number($('#cashHistoryYear').value)};history();}});
   doc.addEventListener('bwc:funds-ready',()=>load());doc.addEventListener('bwc:branch-ready',reset);
   new win.MutationObserver(()=>{if(!timer&&state?.enabled&&$('#expenses')&&!$('#bwcCashHistory'))timer=win.setTimeout(()=>{timer=0;const p=shell();if(p){controls(p);history();}},100)}).observe(doc.documentElement,{childList:true,subtree:true});
   function start(){const db=win.getBusinessSupabaseClient?.();if(!db||!branch()){win.setTimeout(start,500);return;}db.auth?.onAuthStateChange?.(event=>{if(event==='SIGNED_OUT'||event==='USER_UPDATED')reset()});load();}
   start();return {reset};
  }
- return {visibleAccounts,esc,mount};
+ return {visibleAccounts,esc,monthRange,currentPeriod,directionRows,movementHtml,mount};
 });

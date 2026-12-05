@@ -1,0 +1,68 @@
+/* Compact Expenses presentation. No financial calculations or visibility grants. */
+#expenses>.expense-scanner-tabs{margin:0 0 18px}
+#expenses>.heading{margin-top:18px}
+#expenses #expenseOnlineStatus{font-size:14px;margin:10px 0}
+#expenses>.grid .card{padding:16px}
+#expenses>.grid .metric{font-size:24px}
+.expense-fold{margin:14px 0;border:1px solid #e0d7d1;border-radius:12px;background:#fff}
+.expense-fold>summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;cursor:pointer;list-style:none;padding:16px;font-size:16px;font-weight:700;color:#422e25}
+.expense-fold>summary::-webkit-details-marker{display:none}
+.expense-fold>summary::before{content:'+';display:grid;place-items:center;width:24px;height:24px;border:1px solid #d9c9bf;border-radius:6px;font-size:18px;font-weight:400}
+.expense-fold[open]>summary::before{content:'−'}
+.expense-fold>summary small{font-size:14px;font-weight:400;color:#6e5b51;margin-left:auto}
+.expense-fold>summary:focus-visible{outline:3px solid #235b92;outline-offset:3px;border-radius:8px}
+.expense-fold .fold-hide{display:none}
+.expense-fold[open]>summary .fold-hide{display:inline}
+.expense-fold[open]>summary .fold-show{display:none}
+#expenseRecordsFold{padding:0}
+.expense-records-body{padding:0 16px 16px}
+#expenseRecordsFold #expenseCategoryBrowser{margin-top:0;padding:14px;box-shadow:none}
+#expenseRecordsFold .expense-category-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+#expenseRecordsFold .expense-category-button{padding:10px;gap:5px}
+#expenseRecordsFold .expense-category-button strong{font-size:18px}
+#expenseRecordsFold .expense-category-table-scroll{max-height:480px;overflow:auto}
+#expenseRecordsFold .expense-category-table-scroll th{position:sticky;top:0;background:#fff9f6;z-index:1}
+#expenseRecordsFold tr[hidden]{display:none!important}
+.expense-more{margin-top:12px;font-size:14px}
+.expense-more[hidden]{display:none}
+#bwcFundExpenses{margin-top:18px;padding:16px}
+#bwcFundExpenses h2{font-size:18px;margin:0}
+#bwcFundExpenses p{font-size:14px;margin:8px 0 0;color:#6e5b51}
+#bwcFundExpenses .fund-actions{margin:0}
+#bwcCashHistory{padding:18px;margin:12px 0}
+#bwcCashHistory h2{font-size:20px;margin:5px 0 14px}
+#bwcCashHistory .cash-history-filters{gap:10px;align-items:end}
+#bwcCashHistory .cash-history-filters label{flex:0 1 160px;min-width:0}
+#bwcCashHistory .cash-history-filters label:first-child{flex:1 1 230px}
+#bwcCashHistory .cash-history-filters select{width:100%;padding-right:32px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%235b3022' stroke-width='1.5'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat}
+#bwcCashHistory .cash-history-totals{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+#bwcCashHistory .cash-history-totals>div{padding:12px;background:#faf9f7}
+#bwcCashHistory .cash-history-totals strong{font-size:20px;margin-top:5px}
+#bwcCashHistory .cash-total-in{background:#f0faf3;border-color:#bad9c4}
+#bwcCashHistory .cash-total-in strong,#bwcCashHistory .cash-total-in span{color:#166534}
+#bwcCashHistory .cash-total-out{background:#fff3f0;border-color:#e9c5ba}
+#bwcCashHistory .cash-total-out strong,#bwcCashHistory .cash-total-out span{color:#ad321f}
+#cashHistoryDetails{margin-bottom:0}
+#cashHistoryDetails>[data-history-result]{padding:0 14px 14px}
+#cashHistoryDetails>.fund-hint{margin:0;padding:0 14px 14px;font-size:14px}
+.cash-month-balances{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;margin:0 0 12px!important}
+.cash-compact-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cash-compact-list{border:1px solid #d9e5dc;border-radius:10px;padding:12px;min-width:0}
+.cash-compact-list h3{margin:0 0 10px;font-size:16px;color:#166534}
+.cash-list-out{border-color:#ead3cb}
+.cash-list-out h3{color:#ad321f}
+.cash-compact-list ul{list-style:none;padding:0;margin:0;max-height:380px;overflow:auto;overscroll-behavior:contain}
+.cash-compact-row{padding:12px 2px;border-top:1px solid #ece7e3;font-size:14px;overflow-wrap:anywhere}
+.cash-compact-row:first-child{border-top:0;padding-top:0}
+.cash-compact-line{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;font-size:14px}
+.cash-compact-line strong{color:#166534;font-size:16px}
+.cash-list-out .cash-compact-line strong{color:#ad321f}
+.cash-compact-row p{margin:5px 0!important;font-size:16px;line-height:1.4!important}
+.cash-compact-row small{display:block;font-size:14px;line-height:1.4;color:#6e5b51;margin-top:4px}
+.cash-compact-row button{font-size:14px;margin-top:8px}
+.cash-record-status{display:inline-block;margin-top:6px;background:#f0ebe7;padding:3px 7px;border-radius:5px}
+.cash-compact-list>button{margin-top:12px;font-size:14px}
+.cash-compact-list .cash-empty{font-size:14px;color:#6e5b51}
+#bwcCashHistory [hidden]{display:none!important}
+#bwcCashHistory .fund-error:empty{display:none}
+@media(max-width:720px){#bwcCashHistory .cash-history-totals{grid-template-columns:1fr}.cash-compact-columns{grid-template-columns:1fr}#bwcCashHistory .cash-history-filters label{flex:1 1 40%}#bwcCashHistory .cash-history-filters label:first-child{flex-basis:100%}.expense-fold>summary small{flex-basis:100%;margin-left:38px}.expense-records-body{padding:0 10px 10px}#bwcCashHistory{padding:14px}}
