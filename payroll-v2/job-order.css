@@ -1,0 +1,34 @@
+.jo-row-button{display:block;margin:10px 7px;padding:8px 10px;border:1px solid #c9b6a8;background:#fff8f2;color:#8b3610;border-radius:7px;font:600 12px Arial;cursor:pointer;white-space:normal}
+.jo-row-button:hover{background:#ffefe2}.jo-row-button:focus-visible{outline:3px solid #235b92;outline-offset:2px}
+.jo-dialog{width:min(960px,96vw);max-width:96vw;max-height:92vh;padding:0;border:1px solid #d6dce1;border-radius:14px;overflow:auto;background:#f2f3f5;color:#17212b}
+.jo-dialog::backdrop{background:#14203099}.jo-toolbar,.jo-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;background:#fff}
+.jo-toolbar{position:sticky;top:0;z-index:2;border-bottom:1px solid #ddd}.jo-toolbar h2{font-size:20px;margin:0}.jo-toolbar p{font-size:14px;margin:5px 0 0;color:#5b6670}
+.jo-dialog button,.jo-print-toolbar button{font:600 14px Arial;padding:10px 17px;border:1px solid #c4c9cf;border-radius:7px;background:#fff;cursor:pointer}
+.jo-dialog #joOpenPrint,.jo-print-toolbar button{background:#e94b0c;color:white;border-color:#e94b0c}.jo-actions{border-top:1px solid #ddd}.jo-actions span{font-size:14px;color:#53616d}
+.jo-options{padding:16px 22px;display:grid;grid-template-columns:1fr 1.3fr;gap:12px 18px;background:#fffaf6;border-bottom:1px solid #ddd}.jo-options label{font:600 14px Arial;display:grid;gap:7px}.jo-options input,.jo-options textarea{box-sizing:border-box;width:100%;font:14px Arial;border:1px solid #b9bec5;border-radius:6px;padding:10px;background:#fff}.jo-options p{grid-column:1/-1;font-size:13px;margin:0;color:#63574e}
+#joPaperPreview{overflow-x:auto;padding:20px 12px}
+/* A horizontal 7.9 × 1.375 inch strip; grows naturally for longer job lists. */
+.jo-paper{box-sizing:border-box;width:7.9in;min-height:1.375in;margin:0 auto;padding:4px 6px 6px;background:white;color:#111;font:8.5pt/1.12 Arial,sans-serif;border:1px solid #555;border-bottom:1px dashed #777;break-inside:avoid;box-shadow:none}
+.jo-paper *{box-sizing:border-box}
+.jo-head{display:flex;align-items:baseline;justify-content:space-between;gap:7px;margin:0 0 4px;padding:0 0 3px;border-bottom:1px solid #444;background:white;color:#111;min-height:0;position:static}
+.jo-head>strong{font-size:8pt;white-space:nowrap}.jo-head>span{font-size:7pt}.jo-head h1{font-size:10pt;line-height:1;margin:0;white-space:nowrap;letter-spacing:.3px}.jo-head>small{font-size:6.5pt;white-space:nowrap}
+.jo-strip-body{display:grid;grid-template-columns:23% 52% 25%;align-items:start}
+.jo-unit{padding-right:6px}.jo-unit-name{display:block;font-size:8.5pt;line-height:1.15;margin:0 0 3px;overflow-wrap:anywhere}
+.jo-vehicle{display:grid;gap:2px;margin:0}.jo-vehicle>div{display:grid;grid-template-columns:46px minmax(0,1fr);gap:3px}.jo-vehicle dt{font-size:7.5pt;color:#444}.jo-vehicle dd{font-size:8pt;margin:0;overflow-wrap:anywhere}
+.jo-job-list{padding:0 6px;border-left:1px solid #bbb;border-right:1px solid #bbb}
+.jo-work{width:100%;table-layout:fixed;border-collapse:collapse;font:8.5pt/1.1 Arial,sans-serif;margin:0;color:#111}
+.jo-work th,.jo-work td{padding:1px 2px;border:0;border-bottom:1px solid #ddd;text-align:left;vertical-align:top;overflow-wrap:anywhere;background:white;color:#111;font-weight:normal}
+.jo-work th{font-size:7pt;font-weight:bold;padding-top:0;padding-bottom:2px;border-bottom:1px solid #777}.jo-work th:last-child{width:77px}.jo-work td:last-child,.jo-work th:last-child{text-align:right;white-space:nowrap}.jo-work td:first-child{white-space:pre-wrap}.jo-line-number{color:#555}
+.jo-instructions{margin:4px 0 0;font-size:8pt;white-space:pre-wrap;overflow-wrap:anywhere}
+.jo-approval{padding-left:7px}.jo-total{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:1px 4px;padding:0 0 3px;border-bottom:1px solid #444;break-inside:avoid}.jo-total span{font-size:7pt;font-weight:bold}.jo-total strong{font-size:11pt;white-space:nowrap}
+.jo-signatures{display:grid;gap:4px;margin-top:3px}.jo-signatures>div{text-align:center}.jo-signatures strong{display:block;min-height:17px;font-size:8pt;font-weight:normal;line-height:1.1;border-bottom:1px solid #555;overflow-wrap:anywhere}.jo-signatures span{display:block;margin-top:2px;font-size:6.5pt;line-height:1.1}
+.jo-footer{display:flex;justify-content:space-between;gap:6px;margin-top:4px;padding-top:3px;border-top:1px solid #bbb;font-size:6.5pt;line-height:1.1;color:#444}.jo-footer>span{white-space:nowrap}
+.jo-print-page{margin:0;background:#eef0f2;overflow-x:auto}
+.jo-print-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;width:8.5in;box-sizing:border-box;margin:14px auto;font:14px Arial;padding:0 12px}.jo-print-toolbar span{font-size:13px;color:#4c5964}
+#joPrintContent{box-sizing:border-box;width:8.5in;min-height:11in;margin:0 auto 24px;padding:.3in;background:white;box-shadow:0 2px 14px #0002}
+.jo-print-hint{max-width:8.5in;margin:8px auto 14px;padding:0 12px;box-sizing:border-box;color:#4c5964;font:13px/1.4 Arial}
+@media screen and (max-width:640px){.jo-options{grid-template-columns:1fr}.jo-toolbar,.jo-options,.jo-actions{padding:14px}.jo-actions{flex-wrap:wrap}.jo-print-toolbar{width:100%;min-width:320px;flex-wrap:wrap}.jo-print-hint{min-width:320px}#joPrintContent{margin-left:12px}.jo-footer{flex-wrap:wrap}}
+@page{size:Letter portrait;margin:0.3in}
+@media print{html,body.jo-print-page{margin:0!important;padding:0!important;background:white!important}.jo-print-toolbar,.jo-print-hint{display:none!important}#joPrintContent{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}.jo-paper{width:100%;margin:0;box-shadow:none}.jo-work tr{break-inside:avoid}.jo-work thead{display:table-header-group}.jo-paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.jo-row-button{text-decoration:none;display:table;text-align:center}.jo-print-frame{display:block;border:0;width:100%;height:70vh;background:#eef0f2}.jo-head>strong,.jo-head>span{min-width:0;overflow-wrap:anywhere;white-space:normal}.jo-head>strong{max-width:38%}.jo-head>span{max-width:30%}
+

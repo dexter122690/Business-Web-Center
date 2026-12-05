@@ -112,6 +112,7 @@ test('history is collapsed, escaped and read-only for viewers; it never creates 
 
 test('updated assets are cache-versioned and duplicate-unit guidance names fully paid history',()=>{
  const html=fs.readFileSync(require.resolve('../payroll-v2/index.html'),'utf8'),app=fs.readFileSync(require.resolve('../payroll-v2/app-v2.js'),'utf8');
- for(const name of ['simple-painter.js','painter-table.css','app-v2.js'])assert.ok(html.includes(name+'?v=20261129-fully-paid-history'));
+ for(const name of ['simple-painter.js','painter-table.css'])assert.ok(html.includes(name+'?v=20261129-fully-paid-history'));
+ assert.ok(html.includes('app-v2.js?v=20261205-job-order'));
  assert.match(app,/Check the upper table, Fully Paid Units \/ History, or Balance and retained units/);
 });
