@@ -34,5 +34,5 @@ test('layout layer moves existing nodes, starts collapsed, and cannot mutate fin
 test('new presentation assets are versioned and included in offline cache',()=>{
  const html=read('index.html'),sw=read('sw.js'),css=read('expense-compact.css');
  for(const file of ['expense-compact.js','expense-compact.css','cash-movement-history.js']){assert.ok(html.includes(file+'?v=20261205-compact'));assert.ok(sw.includes(file+'?v=20261205-compact'));}
- assert.match(sw,/v71-compact-expenses/);assert.match(css,/cash-list-out/);assert.match(css,/#166534/);assert.match(css,/#ad321f/);assert.match(css,/max-height:380px/);
+ assert.match(sw,/bwc-invoice-offline-v\d+-/);assert.match(css,/cash-list-out/);assert.match(css,/#166534/);assert.match(css,/#ad321f/);assert.match(css,/max-height:380px/);
 });

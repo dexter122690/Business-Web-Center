@@ -34,7 +34,8 @@ test('manual input, required fields, readonly schedule and atomic edit path are 
 test('PMS database rules cover create/edit, installments, corrections and unchanged finances',{skip:!process.env.BWC_PGLITE_PATH},async t=>{
  const {PGlite}=require(process.env.BWC_PGLITE_PATH),db=new PGlite();
  const b='ce3d6ecf-239e-4b27-a1f6-0ce7ddd16875',br='10000000-0000-4000-8000-000000000002',other='10000000-0000-4000-8000-000000000003',user='10000000-0000-4000-8000-000000000004';
- const sql=n=>read('supabase/'+n),q=async(s,args=[])=>(await db.query(s,args)).rows;
+ // Normalize checkout line endings before splitting the isolated SQL fixture.
+ const sql=n=>read('supabase/'+n).replace(/\r\n/g,'\n'),q=async(s,args=[])=>(await db.query(s,args)).rows;
  const details={odometer_km:45000,next_pms_odometer_km:50000,technician_name:'Fictional typed technician',notes:'Fictional QA only'};
  const payload={client_name:'Fictional PMS client',contact_number:'TEST',client_address:'TEST',vehicle_make:'Test car',vehicle_year_model:'2026',vehicle_color:'White',plate_number:'TEST',invoice_date:'2026-09-01',assigned_admin:'Test admin',payment_method:'Cash',client_source:'Test'};
  const create=async(paid=0,pms=details,service='PMS')=>(await q('select create_invoice_from_outbox($1,$2,$3,$4,$5,$6,$7,$8) value',[b,br,crypto.randomUUID(),JSON.stringify(payload),JSON.stringify([{service_name:service,amount:1000}]),'[]',JSON.stringify({amount:paid,date:'2026-08-31'}),JSON.stringify(pms)]))[0].value.invoice_id;

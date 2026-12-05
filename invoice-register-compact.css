@@ -1,0 +1,16 @@
+/* Invoice Register only. No changes to invoice entry, permissions or print documents. */
+#invoices .invoice-register-fold{margin:14px 0;padding:0;min-width:0;border:1px solid #e0d7d1;border-radius:12px;background:#fff}
+#invoiceRecordsFold>summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;cursor:pointer;list-style:none;padding:16px;font-size:16px;font-weight:700;color:#422e25}
+#invoiceRecordsFold>summary::-webkit-details-marker{display:none}
+#invoiceRecordsFold>summary::before{content:'+';display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:1px solid #d9c9bf;border-radius:6px;font-size:18px;font-weight:400}
+#invoiceRecordsFold[open]>summary::before{content:'−'}
+#invoiceRecordsFold>summary small{font-size:14px;font-weight:400;color:#6e5b51;margin-left:auto}
+#invoiceRecordsFold .invoice-fold-hide{display:none}
+#invoiceRecordsFold[open]>summary .invoice-fold-hide{display:inline}
+#invoiceRecordsFold[open]>summary .invoice-fold-show{display:none}
+#invoiceRecordsFold>summary:focus-visible,#invoiceRecordsFold #invoiceTable:focus-visible{outline:3px solid #235b92;outline-offset:3px;border-radius:8px}
+#invoiceRecordsFold .invoice-register-body{padding:0 16px 16px;min-width:0}
+#invoiceRecordsFold #invoiceTable{max-height:480px;overflow:auto;max-width:100%;overscroll-behavior:contain;border-radius:8px}
+#invoiceRecordsFold #invoiceTable th{position:sticky;top:0;background:#fff9f6;z-index:1}
+#invoiceRecordsFold #invoiceTable .card{margin-bottom:0}
+@media(max-width:720px){#invoiceRecordsFold>summary small{flex-basis:100%;margin-left:38px}#invoiceRecordsFold .invoice-register-body{padding:0 10px 10px}#invoiceRecordsFold #invoiceTable{max-height:420px}}
