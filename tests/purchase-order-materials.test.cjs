@@ -24,7 +24,7 @@ function fixture(respond,referenceRows=[]){
   }};
   const window={BUSINESS_WEB_CENTER_SUPABASE:{url:'fictional',publishableKey:'fictional'},supabase:{},getBusinessSupabaseClient:()=>db};
   const document={getElementById:id=>elements[id]||null,createElement:element,body:element('body'),addEventListener:(name,fn)=>events[name]=fn};
-  vm.runInNewContext(source.replace(/\}\)\(\);\s*$/,`window.qa={load,loadMaterials,setupMaterialPicker,addLine,start,get lines(){return lines},get orders(){return orders},ready(){db=window.getBusinessSupabaseClient();businessId=localStorage.getItem('bwc-active-business');online=true}};})();`),{window,document,localStorage:{getItem:k=>storage[k]||null},setTimeout(){},alert:m=>alerts.push(m),console});
+  vm.runInNewContext(source.replace(/\}\)\(\);\s*$/,`window.qa={load,loadMaterials,setupMaterialPicker,addLine,start,get lines(){return lines},get orders(){return orders},ready(){db=window.getBusinessSupabaseClient();businessId=localStorage.getItem('bwc-active-business');online=true}};})();`),{window,document,localStorage:{getItem:k=>storage[k]||null},setTimeout(){},clearTimeout(){},alert:m=>alerts.push(m),console});
   window.qa.ready();
   return {api:window.qa,elements,events,calls,alerts,storage,options:()=>elements.poMaterialOptions?.children.map(o=>o.dataset.materialName||o.value)||[]};
 }
@@ -89,7 +89,8 @@ test('empty tracker stays free-text and does not fall back to the old SKU list',
 });
 
 test('the PO update is versioned and cached with the app shell',()=>{
-  for(const file of ['index.html','sw.js'])assert.match(fs.readFileSync(path.join(root,file),'utf8'),/purchase-orders-online\.js\?v=20261203-stock-prices/);
+  const index=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  const asset=index.match(/purchase-orders-online\.js\?v=[^"']+/)[0];assert.ok(sw.includes(asset));
 });
 
 const price=(id,value=12,extra={})=>({material_id:id,business_id:'business',branch_id:'a',price:value,price_unit:'1PC',revision:'revision-'+id,...extra});
