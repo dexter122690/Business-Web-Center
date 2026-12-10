@@ -137,6 +137,22 @@ for(const syncVariant of ['original','live-upsert']) test('cash funds ('+syncVar
    await assert.rejects(scalar('select bwc_funds_record_expenses($1,$2,$3)',[ids.branch,crypto.randomUUID(),JSON.stringify([item,{...item,unit_amount:999999}])]),/Insufficient/);
    assert.equal(await scalar('select count(*) from expenses'),count);assert.equal(Number(await balance(person)),b-50);
   });
+  await t.test('late expense encoding keeps the actual date and posts once after newer activity',async()=>{
+   const b=Number(await balance(person)),count=await scalar('select count(*) from expenses');
+   const item={expense_date:'2026-12-10',supplier_name:'Late-encoding QA',receipt_number:'LATE-NEWER',category:'Salaries & Wages',description:'Fixture only',quantity:1,unit_amount:30,payment_method:'Fund:'+person};
+   await scalar('select bwc_funds_record_expenses($1,$2,$3)',[ids.branch,crypto.randomUUID(),JSON.stringify([item])]);
+   const late={...item,expense_date:'2026-12-05',receipt_number:'LATE-EARLIER',unit_amount:20};
+   const args=[ids.branch,crypto.randomUUID(),JSON.stringify([late])],saved=await scalar('select bwc_funds_record_expenses($1,$2,$3)',args);
+   assert.deepEqual(await scalar('select bwc_funds_record_expenses($1,$2,$3)',args),saved);
+   assert.equal(Number(await balance(person)),b-50);
+   assert.equal(await scalar('select expense_date::text from expenses where id=$1',[saved[0].id]),'2026-12-05');
+   assert.equal(await scalar("select entry_date::text from bwc_fund_entries where source_key=$1",['expense:'+saved[0].id+':1']),'2026-12-05');
+   assert.equal(await scalar('select count(*) from expenses'),count+2);
+   for(const [patch,error] of [[{expense_date:'2026-12-03'},/opening/],[{unit_amount:999999999},/Insufficient/]]){
+    await assert.rejects(scalar('select bwc_funds_record_expenses($1,$2,$3)',[ids.branch,crypto.randomUUID(),JSON.stringify([{...late,...patch}])]),error);
+    assert.equal(Number(await balance(person)),b-50);assert.equal(await scalar('select count(*) from expenses'),count+2);
+   }
+  });
   await t.test('new money RPCs deny outsiders and privileged bank spending',async()=>{
    await db.exec(`select set_config('test.user','${ids.staff}',false);set role authenticated;`);
    await assert.rejects(scalar('select bwc_funds_record_expenses($1,$2,$3)',[ids.branch,crypto.randomUUID(),'[]']),/access/);
