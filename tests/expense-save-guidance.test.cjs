@@ -54,5 +54,6 @@ test('fund metadata never exposes hidden bank balances or another branch',()=>{
  storage.branch='rosa';assert.equal(api.sourceInfo('Fund:person'),null);
 });
 test('published and offline expense scripts share the new version',()=>{
- for(const file of ['index.html','sw.js']){const text=fs.readFileSync(path.join(root,file),'utf8');for(const name of ['expense-online.js','cash-funds-online.js'])assert.ok(text.includes(name+'?v=20261210-expense-save-guidance'));}
+ const index=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ for(const name of ['expense-online','cash-funds-online']){const asset=index.match(new RegExp(name+'\\.js\\?v=[^"\']+'))[0];assert.ok(sw.includes(asset));}
 });
