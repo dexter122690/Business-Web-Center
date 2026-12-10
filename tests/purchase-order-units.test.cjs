@@ -7,7 +7,7 @@ const unit=(id,branch='a',business='business')=>({id,business_id:business,branch
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
 const tick=()=>new Promise(setImmediate);
 
-function fixture(respond){
+function fixture(respond,orderResponse={data:[]}){
   const elements={},events={},windowEvents={},calls=[],alerts=[],timers=new Map(),storage={'bwc-active-business':'business','bwc-active-branch':'a'};
   let timerId=0;
   function element(tag='input'){
@@ -21,7 +21,7 @@ function fixture(respond){
   elements.poBasecoatUnit=element('select');elements.poDestination=element('select');elements.poDestination.value='basecoat';elements.poDestination.onchange=()=>{};
   const host=element('div');host.classList={contains:()=>true};elements.purchaseorders=host;
   const document={visibilityState:'visible',getElementById:id=>elements[id]||null,createElement:element,body:element('body'),addEventListener:(n,f)=>events[n]=f};
-  const db={from(table){const q={table,filters:{},orders:[]};calls.push(q);const b={select(fields,options){q.fields=fields;q.options=options;return b},eq(k,v){q.filters[k]=v;return b},is(k,v){q.filters[k]=v;return b},order(k){q.orders.push(k);return b},range(a,z){q.range=[a,z];return b},then(resolve,reject){return Promise.resolve().then(()=>table==='inventory_tracker_vehicles'?respond(q):table==='purchase_orders'?{data:[]}:{data:[],count:0}).then(resolve,reject)}};return b},rpc:async()=>({data:{version:1,business_id:'business',branch_id:storage['bwc-active-branch'],prices:[]}})};
+  const db={from(table){const q={table,filters:{},orders:[]};calls.push(q);const b={select(fields,options){q.fields=fields;q.options=options;return b},eq(k,v){q.filters[k]=v;return b},is(k,v){q.filters[k]=v;return b},order(k){q.orders.push(k);return b},range(a,z){q.range=[a,z];return b},then(resolve,reject){return Promise.resolve().then(()=>table==='inventory_tracker_vehicles'?respond(q):table==='purchase_orders'?orderResponse:{data:[],count:0}).then(resolve,reject)}};return b},rpc:async()=>({data:{version:1,business_id:'business',branch_id:storage['bwc-active-branch'],prices:[]}})};
   const window={getBusinessSupabaseClient:()=>db,BWCPurchaseBasecoat:{...basecoat,mount(){}},addEventListener:(n,f)=>windowEvents[n]=f};
   vm.runInNewContext(source.replace(/\}\)\(\);\s*$/,`window.qa={load,loadTrackerUnits,refreshTrackerUnits,updateTrackerUnitPicker,addLine,captureOrderInputs,restoreOrderInputs,render,resetForm,
     get units(){return trackerUnits},get state(){return trackerUnitsState},get lines(){return lines},
@@ -118,4 +118,10 @@ test('manual PO refresh captures current header, pending item and material ident
 test('successful save/cancel resets cannot resurrect the previous order during the following load',()=>{
   const f=fixture(()=>({count:0,data:[]}));f.elements.poForm={};f.elements.poSupplier.value='Already saved supplier';
   assert.ok(f.api.captureOrderInputs());f.api.resetForm();assert.equal(f.api.captureOrderInputs(),null);
+});
+
+test('order refresh failure preserves same-branch inputs but never leaves another branch form usable',async()=>{
+  const f=fixture(()=>({count:0,data:[]}),{error:{message:'offline'}});f.elements.poForm={};f.elements.poSupplier.value='Branch A only';
+  await f.api.load();assert.match(f.elements.poStatus.textContent,/inputs are kept/);assert.equal(f.elements.purchaseorders.innerHTML,'');
+  f.storage['bwc-active-branch']='b';await f.api.load();assert.match(f.elements.purchaseorders.innerHTML,/Purchase Orders could not load/);assert.doesNotMatch(f.elements.purchaseorders.innerHTML,/Branch A only/);
 });

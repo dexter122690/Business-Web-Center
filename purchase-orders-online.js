@@ -284,7 +284,7 @@
       if(!current())return;var r=results[0];if(r.error)throw r.error;
       orders=r.data||[];if(!editingId&&!draft.supplier_name&&!lines.length)draft=freshDraft();render(true);
     }catch(error){if(current()){
-      if(document.getElementById('poForm'))notice('Purchase orders could not refresh. Your inputs are kept. Please retry.');
+      if(renderedScope===formScope()&&document.getElementById('poForm'))notice('Purchase orders could not refresh. Your inputs are kept. Please retry.');
       else{var host=root();if(host){host.innerHTML='<div class="card"><h2>Purchase Orders could not load</h2><p class="notice">Please check your connection and branch access, then retry.</p><button type="button" class="secondary" data-po-refresh>Refresh</button></div>';host.querySelector('[data-po-refresh]').onclick=load;}}
     }}
   }
