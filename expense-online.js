@@ -217,6 +217,7 @@
 async function start(){var config=window.BUSINESS_WEB_CENTER_SUPABASE||{};if(!window.supabase||!config.url||!config.publishableKey){setTimeout(start,300);return}db=window.getBusinessSupabaseClient&&window.getBusinessSupabaseClient();if(!db){setTimeout(start,300);return}businessId=await resolveBusiness();if(!businessId){message('Online expenses are ready, but this account has no selected active business yet.');setExpenseLoading(false);return}var catalogResult=await db.from('inventory_sku_catalog').select('sku,item_name,category,unit,aliases').eq('active',true).order('item_name');catalog=catalogResult.error?[]:(catalogResult.data||[]);online=true;loadRemote()}
   document.addEventListener('bwc:expenses-loaded',function(){setTimeout(function(){setupSkuPickers();decorateExpenseTable();updateExpenseSourceHints()},140)});
   document.addEventListener('bwc:funds-ready',updateExpenseSourceHints);
+  document.addEventListener('bwc:po-corrected',function(event){var scope=event.detail||{};if(online&&scope.business===businessId&&scope.branch===activeBranchId())loadRemote()});
   document.addEventListener('bwc:branch-ready',updateExpenseSourceHints);
   document.addEventListener('change',function(event){if(event.target&&['receiptPayment','exPayment','expenseEditPayment'].indexOf(event.target.id)>=0)updateExpenseSourceHints()});
   document.addEventListener('change',function(event){if(event.target&&['exMonth','exYear'].indexOf(event.target.id)>=0)setTimeout(decorateExpenseTable,120)});
