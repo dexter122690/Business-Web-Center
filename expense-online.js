@@ -188,7 +188,7 @@
       if(!funds||!funds.enabled()||!funds.sourceInfo){if(hint)hint.textContent='';return}
       if(!hint){hint=document.createElement('div');hint.id=id+'-fund-balance';hint.className='fund-hint';hint.setAttribute('aria-live','polite');field.insertAdjacentElement('afterend',hint)}
       var info=funds.sourceInfo(field.value),text='Choose the source that actually paid. Keep the actual expense date, even when encoding late.';
-      if(info){text=info.name+': '+(info.balance==null?'balance is private.':'last loaded balance PHP '+info.balance.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})+'.');if(info.opening_date)text+=' Opening date: '+info.opening_date+'.';text+=' Keep the actual date when encoding late; the server checks available funds.';}
+      if(info){text=info.name+': '+(info.balance==null?'balance is private.':'last loaded balance PHP '+info.balance.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})+'.');if(info.opening_date)text+=' Opening date: '+info.opening_date+'.';text+=info.allow_negative_expenses===true?' Owner-approved: expenses may make this fund negative, including historical balances. Keep the actual expense date and reconcile missing cash-in records; this does not add cash.':' Keep the actual date when encoding late; the server checks available funds.';if(info.balance!=null&&info.balance<0)text+=' Warning: the recorded balance is negative.';}
       hint.textContent=text;
     });
   }

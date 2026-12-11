@@ -53,6 +53,13 @@ test('fund metadata never exposes hidden bank balances or another branch',()=>{
  const api=box.window.BWCFunds;assert.equal(api.sourceInfo('Fund:bank').balance,null);assert.equal(api.sourceInfo('Fund:bank').opening_date,null);assert.equal(api.sourceInfo('Fund:person').balance,100);
  storage.branch='rosa';assert.equal(api.sourceInfo('Fund:person'),null);
 });
+
+test('expense-only approval is visible without suggesting an invented cash-in or date change',()=>{
+ const f=fixture();f.window.BWCFunds.sourceInfo=()=>({name:'Harry',balance:-5086,opening_date:'2026-11-26',allow_negative_expenses:true});
+ f.api.updateExpenseSourceHints();const text=f.fields['receiptPayment-fund-balance'].textContent;
+ assert.match(text,/Owner-approved/);assert.match(text,/including historical balances/);assert.match(text,/Keep the actual expense date/);assert.match(text,/does not add cash/);assert.match(text,/recorded balance is negative/);assert.doesNotMatch(text,/server checks available funds/);
+ f.window.BWCFunds.sourceInfo=()=>({name:'Dexter',balance:100});f.api.updateExpenseSourceHints();assert.doesNotMatch(f.fields['receiptPayment-fund-balance'].textContent,/Owner-approved/);
+});
 test('published and offline expense scripts share the new version',()=>{
  const index=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  for(const name of ['expense-online','cash-funds-online']){const asset=index.match(new RegExp(name+'\\.js\\?v=[^"\']+'))[0];assert.ok(sw.includes(asset));}
