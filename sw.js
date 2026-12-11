@@ -1,9 +1,12 @@
 /* Rotate this cache whenever app-shell JavaScript changes.  The previous
    worker ignored query strings, so a request for a newer versioned script
    could incorrectly receive an older cached file. */
-const CACHE_NAME = 'bwc-invoice-offline-v80-transfer-reference';
+const CACHE_NAME = 'bwc-invoice-offline-v81-suppliers';
 const OFFLINE_TOOLS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'];
 const APP_SHELL = [
+  '/supplier-directory.js?v=20261211-suppliers',
+  '/supplier-report.js?v=20261211-suppliers',
+  '/supplier-directory.css?v=20261211-suppliers',
   '/invoice-register-compact.js?v=20261205-register',
   '/invoice-register-compact.css?v=20261205-register',
   '/cash-movement-history.js?v=20261205-compact',
@@ -38,7 +41,7 @@ const APP_SHELL = [
   '/invoice-online.js?v=20261130-connected-receivers-20261204',
   '/service-category-report.js?v=20261122-service-categories',
   '/payroll-v2-online.js?v=20261126-payroll-launch',
-  '/staff-permissions.js?v=20261123-payroll-v2',
+  '/staff-permissions.js?v=20261211-suppliers',
   '/legacy-payroll-pause.js?v=20261123-pause',
   '/payroll-online.js?v=20261123-pause',
   '/invoice-discounts.js?v=20261112-line-editor-totals',
@@ -98,5 +101,5 @@ self.addEventListener('fetch', function(event) {
   }));
 });
 self.addEventListener('message',function(event){
- if(event.data&&event.data.type==='BWC_OFFLINE_STATUS')event.waitUntil(caches.open(CACHE_NAME).then(async function(cache){var checks=await Promise.all(APP_SHELL.concat(OFFLINE_TOOLS).map(function(url){return cache.match(url)}));if(event.source)event.source.postMessage({type:'BWC_OFFLINE_STATUS',ready:checks.every(Boolean),version:80})}));
+ if(event.data&&event.data.type==='BWC_OFFLINE_STATUS')event.waitUntil(caches.open(CACHE_NAME).then(async function(cache){var checks=await Promise.all(APP_SHELL.concat(OFFLINE_TOOLS).map(function(url){return cache.match(url)}));if(event.source)event.source.postMessage({type:'BWC_OFFLINE_STATUS',ready:checks.every(Boolean),version:81})}));
 });

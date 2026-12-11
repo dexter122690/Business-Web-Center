@@ -29,7 +29,7 @@
       var level=permission(key);
       view.dataset.access=level;
       if(level==='view'){
-        view.querySelectorAll('input,select,textarea').forEach(function(field){field.disabled=true});
+        view.querySelectorAll('input,select,textarea').forEach(function(field){if(!field.closest('#bwcSupplierReport'))field.disabled=true});
         view.querySelectorAll('button').forEach(function(button){
           var text=(button.textContent||'').toLowerCase();
           if(/add|create|save|delete|remove|record|issue|approve|suspend|update|transfer|remit/.test(text))button.disabled=true;
