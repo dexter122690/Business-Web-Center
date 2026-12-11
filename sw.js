@@ -1,7 +1,7 @@
 /* Rotate this cache whenever app-shell JavaScript changes.  The previous
    worker ignored query strings, so a request for a newer versioned script
    could incorrectly receive an older cached file. */
-const CACHE_NAME = 'bwc-invoice-offline-v81-suppliers';
+const CACHE_NAME = 'bwc-invoice-offline-v82-receiver-review';
 const OFFLINE_TOOLS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'];
 const APP_SHELL = [
   '/supplier-directory.js?v=20261211-suppliers',
@@ -12,7 +12,8 @@ const APP_SHELL = [
   '/cash-movement-history.js?v=20261205-compact',
   '/expense-compact.js?v=20261205-compact',
   '/expense-compact.css?v=20261205-compact',
-  '/invoice-payment-receivers.js?v=20261204-explicit-receivers',
+  '/invoice-payment-receivers.js?v=20261211-receiver-review',
+  '/invoice-receiver-review.js?v=20261211-receiver-review',
   '/invoice-tracker-link.js?v=20261130-connected2',
   '/purchase-order-basecoat.js?v=20261201-po-cash',
   '/inventory-po-basecoat.js?v=20261130-connected',
@@ -28,7 +29,7 @@ const APP_SHELL = [
   '/purchase-orders-online.js?v=20261210-unit-refresh2',
   '/expense-categories.js?v=20261121-category-register',
   '/expense-online.js?v=20261210-expense-save-guidance',
-  '/cash-funds-online.js?v=20261210-transfer-reference',
+  '/cash-funds-online.js?v=20261211-receiver-review',
   '/tab-current-periods.js?v=20261121-expense-shared-period',
   '/auth.html',
   '/app-config.js',
@@ -38,7 +39,7 @@ const APP_SHELL = [
   '/global-search.js?v=20261123-single-search',
   '/invoice-offline.js?v=20261123-offline-safe-receivers-20261204',
   '/invoice-save-actions.js?v=20261125-print-after-save',
-  '/invoice-online.js?v=20261130-connected-receivers-20261204',
+  '/invoice-online.js?v=20261130-connected-receivers-review-20261211',
   '/service-category-report.js?v=20261122-service-categories',
   '/payroll-v2-online.js?v=20261126-payroll-launch',
   '/staff-permissions.js?v=20261211-suppliers',
@@ -101,5 +102,5 @@ self.addEventListener('fetch', function(event) {
   }));
 });
 self.addEventListener('message',function(event){
- if(event.data&&event.data.type==='BWC_OFFLINE_STATUS')event.waitUntil(caches.open(CACHE_NAME).then(async function(cache){var checks=await Promise.all(APP_SHELL.concat(OFFLINE_TOOLS).map(function(url){return cache.match(url)}));if(event.source)event.source.postMessage({type:'BWC_OFFLINE_STATUS',ready:checks.every(Boolean),version:81})}));
+ if(event.data&&event.data.type==='BWC_OFFLINE_STATUS')event.waitUntil(caches.open(CACHE_NAME).then(async function(cache){var checks=await Promise.all(APP_SHELL.concat(OFFLINE_TOOLS).map(function(url){return cache.match(url)}));if(event.source)event.source.postMessage({type:'BWC_OFFLINE_STATUS',ready:checks.every(Boolean),version:82})}));
 });
