@@ -1,7 +1,7 @@
 /* Rotate this cache whenever app-shell JavaScript changes.  The previous
    worker ignored query strings, so a request for a newer versioned script
    could incorrectly receive an older cached file. */
-const CACHE_NAME = 'bwc-invoice-offline-v86-cih-opening';
+const CACHE_NAME = 'bwc-invoice-offline-v87-washover-public';
 const OFFLINE_TOOLS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'];
 const APP_SHELL = [
   '/supplier-directory.js?v=20261211-suppliers',
@@ -81,6 +81,8 @@ self.addEventListener('activate', function(event) {
 self.addEventListener('fetch', function(event) {
   var request = event.request;
   if (request.method !== 'GET' || (new URL(request.url).origin !== self.location.origin && !OFFLINE_TOOLS.includes(request.url))) return;
+  // Keep the public page separate from private app-shell caching and fallback.
+  if (new URL(request.url).pathname.startsWith('/washover/')) return;
   // Payroll always needs the signed-in online context. Do not substitute the BWC shell.
   if (new URL(request.url).pathname.startsWith('/payroll-v2/')) {
     event.respondWith(fetch(request).catch(function(){return new Response('Payroll needs an internet connection. Reopen it when online.',{status:503,headers:{'Content-Type':'text/plain'}});}));return;
@@ -104,5 +106,5 @@ self.addEventListener('fetch', function(event) {
   }));
 });
 self.addEventListener('message',function(event){
- if(event.data&&event.data.type==='BWC_OFFLINE_STATUS')event.waitUntil(caches.open(CACHE_NAME).then(async function(cache){var checks=await Promise.all(APP_SHELL.concat(OFFLINE_TOOLS).map(function(url){return cache.match(url)}));if(event.source)event.source.postMessage({type:'BWC_OFFLINE_STATUS',ready:checks.every(Boolean),version:86})}));
+ if(event.data&&event.data.type==='BWC_OFFLINE_STATUS')event.waitUntil(caches.open(CACHE_NAME).then(async function(cache){var checks=await Promise.all(APP_SHELL.concat(OFFLINE_TOOLS).map(function(url){return cache.match(url)}));if(event.source)event.source.postMessage({type:'BWC_OFFLINE_STATUS',ready:checks.every(Boolean),version:87})}));
 });

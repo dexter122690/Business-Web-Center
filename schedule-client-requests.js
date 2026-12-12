@@ -4,7 +4,7 @@
   var preparedKey='bwc-prepared-client-schedule';
   function read(){try{var rows=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(rows)?rows:[]}catch(error){return []}}
   function escapeHtml(value){return String(value||'').replace(/[&<>"']/g,function(char){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]})}
-  function clientRequest(item){return item&&item.online===true&&(item.appointmentSource==='client'||(!item.createdBy&&item.clientResponse))}
+  function clientRequest(item){return item&&!item.washoverExpired&&item.online===true&&(item.appointmentSource==='client'||(!item.createdBy&&item.clientResponse))}
   function responseLabel(value){return {confirmed:'Confirmed — client will come',call:'Please call client first',visit:'Client plans to visit'}[value]||'Client request'}
   function selectedBranchName(){var picker=document.getElementById('onlineBranchPicker');return picker&&picker.options[picker.selectedIndex]?picker.options[picker.selectedIndex].textContent:'Selected branch'}
   function ensureRequestsTab(){
@@ -25,9 +25,16 @@
     var page=ensureRequestsTab();
     if(!page||!page.classList.contains('active'))return;
     var requests=read().filter(clientRequest).sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time)});
-    var rows=requests.map(function(item){var unit=[item.unit||item.vehicle,item.year,item.color].filter(Boolean).join(' · ');return '<tr><td><b>'+escapeHtml(item.client)+'</b><br><small>'+escapeHtml(item.contact||'No contact number')+'</small></td><td>'+escapeHtml(item.date)+'<br><small>'+escapeHtml(item.time||'Any time')+'</small></td><td><b>'+escapeHtml(unit||'Vehicle not entered')+'</b></td><td>'+escapeHtml(item.procedure||'No procedure entered')+(item.notes?'<br><small>Note: '+escapeHtml(item.notes)+'</small>':'')+'</td><td><span class="badge">'+escapeHtml(responseLabel(item.clientResponse))+'</span></td><td><button class="secondary" data-client-request-prepare="'+escapeHtml(item.id)+'">Prepare staff schedule</button></td></tr>'}).join('');
+    var rows=requests.map(function(item){var unit=[item.unit||item.vehicle,item.year,item.color].filter(Boolean).join(' · ');return '<tr><td><b>'+escapeHtml(item.client)+'</b><br><small>'+escapeHtml(item.contact||'No contact number')+'</small></td><td>'+escapeHtml(item.date)+'<br><small>'+escapeHtml(item.time||'Any time')+'</small></td><td><b>'+escapeHtml(unit||'Vehicle not entered')+'</b></td><td>'+escapeHtml(item.procedure||'No procedure entered')+(item.notes?'<br><small>Note: '+escapeHtml(item.notes)+'</small>':'')+'</td><td><span class="badge">'+escapeHtml(responseLabel(item.clientResponse))+'</span></td><td><button class="secondary" data-client-request-prepare="'+escapeHtml(item.id)+'">Prepare staff schedule</button>'+(item.washoverNoticeVersion?'<button class="secondary" data-washover-contacted="'+escapeHtml(item.id)+'">Mark contacted</button>':'')+'</td></tr>'}).join('');
     page.innerHTML='<style>#clientRequests .client-requests-head{display:flex;justify-content:space-between;gap:12px;align-items:start}#clientRequests .request-table{overflow:auto}#clientRequests .request-table table{min-width:820px}@media(max-width:700px){#clientRequests .client-requests-head{display:block}#clientRequests .client-requests-head button{margin-top:9px}}</style><div class="heading"><div><div class="k">CLIENT APPOINTMENT REQUESTS</div><h1>Requests submitted by clients</h1><p class="muted">These requests are waiting here until your staff reviews and schedules them.</p></div><button class="secondary" type="button" data-client-appointment-copy>Copy client booking link</button></div><div class="notice">Showing requests for <b>'+escapeHtml(selectedBranchName())+'</b>. They do not appear in the staff calendar until you prepare and save a staff schedule.</div><div class="card request-table" style="margin-top:14px;padding:0"><table><thead><tr><th>Client</th><th>Requested date</th><th>Vehicle / unit</th><th>Service / notes</th><th>Client choice</th><th>Action</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="6" class="empty">No client appointment requests for this branch yet.</td></tr>') +'</tbody></table></div>';
   }
+  document.addEventListener('click',async function(event){
+    var button=event.target.closest('[data-washover-contacted]');if(!button)return;
+    if(!confirm('Mark actual contact with this client today? This restarts the six-month inactive-inquiry period. Do not mark a page visit or attempted call with no response.'))return;
+    button.disabled=true;
+    try{await window.bwcMarkWashoverContacted(button.dataset.washoverContacted);button.textContent='Contact recorded today';}
+    catch(error){alert(error.message||'Contact update could not be confirmed.');button.disabled=false;}
+  });
   function setValue(id,value){var input=document.getElementById(id);if(input)input.value=value||''}
   function preparedRequest(){try{return JSON.parse(sessionStorage.getItem(preparedKey)||'null')}catch(error){return null}}
   function placePreparedRequest(scroll){
