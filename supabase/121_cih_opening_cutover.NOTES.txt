@@ -1,0 +1,19 @@
+CIH verified-opening cutover
+
+Apply after 120. Installation alone does not activate any cutover or rewrite data.
+Only a separately authorized owner correction may activate the private table.
+The account opening amount/date must match its cutover row. No browser write RPC
+is exposed for this operation. Keep before-state and owner approval in the audit.
+
+For configured CIH accounts, balance, ledger, both spend validators and monthly
+movement history use opening plus movements on/after the cutoff. Older rows are
+physically retained and readable through an owner-only history endpoint. Other
+branches/accounts retain their existing calculations. Nothing is auto-seeded.
+
+New-period reversals of pre-opening transfers require owner review because the
+verified opening already absorbs that history. New-period expenses still obey
+existing balance guards. A cutover does not grant negative spending permission.
+
+Tests: tests/cih-cutover.test.cjs covers no-op install, opening exactly once,
+monthly totals, preserved records, staff/cross-branch isolation, spend guards,
+new and pre-cutover expense voids, and pre-cutover transfer reversal protection.
