@@ -32,6 +32,23 @@ New public inquiries use notice `bwc-washover-2026-12-12` and a private lifecycl
 
 Daily retention job (19:00 UTC = 03:00 Asia/Manila): `bwc-washover-six-month-retention`, command `select public.expire_washover_inquiries();`. It handles at most 200 eligible inquiries per run. Monitoring should check `cron.job_run_details`. Provider backups and technical logs follow their own retention schedules; this job does not erase those.
 
+The idempotent job installation is recorded in `supabase/123_washover_retention_schedule.sql`.
+
 Business/privacy contact approved by owner: **15M Automotive Care Services**, **0969 165 0652**, **15mbranch2@gmail.com**. The user approved one TEST ONLY inquiry per branch, not a confirmed appointment. Do not call those test inquiries or launch paid ads as part of verification.
 
 Regression tests: `node --test tests/washover-public.test.cjs` plus the full suite. Before deployment, 922 tests passed with zero failures. Production release and Meta event verification must be recorded separately; local tests are not evidence of live Meta ingestion.
+
+### Live verification, 12 December 2026
+
+- Public release commit: `854853e`; GitHub main push and live `/washover/` confirmed.
+- Database migration first rehearsed with rollback, then committed. Existing appointment count remained 74 and receipt count remained zero before approved test submissions. No financial tables were changed.
+- Daily retention job was verified active at `0 19 * * *` (03:00 Manila).
+- Santa Rosa TEST ONLY reference: `d84f314f-a58c-4f77-8864-06ef262ba8aa`.
+- Santo Tomas TEST ONLY reference: `c1d14f26-e19b-412f-a07a-6b6587d10749`.
+- Both are callback/estimate inquiries, created without a staff creator, with DO NOT CALL / DO NOT BOOK notes. Appointments now total 76. A cross-tab duplicate test returned the original Santa Rosa reference; three request receipts still correspond to only two inquiry/lifecycle records.
+- Mobile-width page checked without horizontal overflow; public form browser checks completed and both receipts rendered successfully.
+- Pixel DOM state was off with zero Meta scripts before consent, and loaded after consent. Official Meta manual setup was completed for the matching ID. Detailed page/product info, automatic events and automatic advanced matching were verified off afterward.
+- **Meta event ingestion is not yet verified.** Test Events showed no received activity during this session; the Overview also said reporting may take up to 30 minutes. Do not describe the page as fully ads-ready or launch a campaign until PageView and Lead are visibly received in Events Manager. The BWC staff UI required a fresh sign-in, so branch routing was verified through database results, not a signed-in Client Requests screen.
+- No paid campaign, budget, CAPI token, actual booking or payment was created. Test inquiries were retained, not deleted.
+
+Suggested ad URL parameters (replace campaign labels/IDs with the real ad setup): `utm_source=facebook&utm_medium=paid_social&utm_campaign=washover&utm_content=video_review&campaign_id={{campaign.id}}&adset_id={{adset.id}}&ad_id={{ad.id}}`. The final Meta ad URL must use resolved labels/IDs without customer information. Campaign labels are retained only when optional measurement is allowed.
