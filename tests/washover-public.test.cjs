@@ -102,6 +102,7 @@ test('no Pixel script before consent, on localhost, or in private dashboard',()=
 });
 test('only confirmed permitted Lead sends, and duplicate retries never send a second event',()=>{
  const b=browser(),p=create(b);p.consent(true);
+ b.fbq.callMethod=function(){this.queue.push(arguments);};b.scripts[0].onload();
  for(const r of [null,{...receipt,status:'test-only-not-sent'},{...receipt,analyticsAllowed:false},{...receipt,eventId:'fake'},{...receipt,branch:'other'}])assert.equal(p.lead(r),false);
  assert.equal(p.lead({...receipt,name:'DO NOT SEND',phone:'SECRET'}),true);assert.equal(p.lead(receipt),false);
  const leads=b.fbq.queue.filter(x=>x[2]==='Lead');assert.equal(leads.length,1);assert.ok(!JSON.stringify(leads).includes('SECRET'));assert.ok(!JSON.stringify(leads).includes('DO NOT SEND'));

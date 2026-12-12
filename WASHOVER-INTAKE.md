@@ -52,3 +52,9 @@ Regression tests: `node --test tests/washover-public.test.cjs` plus the full sui
 - No paid campaign, budget, CAPI token, actual booking or payment was created. Test inquiries were retained, not deleted.
 
 Suggested ad URL parameters (replace campaign labels/IDs with the real ad setup): `utm_source=facebook&utm_medium=paid_social&utm_campaign=washover&utm_content=video_review&campaign_id={{campaign.id}}&adset_id={{adset.id}}&ad_id={{ad.id}}`. The final Meta ad URL must use resolved labels/IDs without customer information. Campaign labels are retained only when optional measurement is allowed.
+
+### Pixel consent-queue repair
+
+Chrome Network inspection reproduced a successful `fbevents.js` download with no subsequent configuration/event requests. The current Meta SDK stops draining its bootstrap queue when consent is revoked; a grant left behind that lock in the same queue cannot release it. The page now grants through the initialized SDK's `callMethod` after script load, then sends PageView and any confirmed, permitted pending Lead. Revoking during load cancels pending events. Unsent Leads are not marked in session deduplication storage. A script download without SDK initialization is not considered ready.
+
+Eight new lock-aware regression cases cover delayed initialization, withdrawal/regrant, duplicate receipts, blocked scripts and malformed local dedupe data. The focused Pixel/public-intake suite passes all 20 tests. Live ingestion must still be checked after deployment; a loaded script is not evidence of receipt by Meta. No dataset ID, consent default, matching setting, campaign, financial record or intake database schema is changed by this repair.
