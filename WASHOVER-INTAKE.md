@@ -58,3 +58,13 @@ Suggested ad URL parameters (replace campaign labels/IDs with the real ad setup)
 Chrome Network inspection reproduced a successful `fbevents.js` download with no subsequent configuration/event requests. The current Meta SDK stops draining its bootstrap queue when consent is revoked; a grant left behind that lock in the same queue cannot release it. The page now grants through the initialized SDK's `callMethod` after script load, then sends PageView and any confirmed, permitted pending Lead. Revoking during load cancels pending events. Unsent Leads are not marked in session deduplication storage. A script download without SDK initialization is not considered ready.
 
 Eight new lock-aware regression cases cover delayed initialization, withdrawal/regrant, duplicate receipts, blocked scripts and malformed local dedupe data. The focused Pixel/public-intake suite passes all 20 tests. Live ingestion must still be checked after deployment; a loaded script is not evidence of receipt by Meta. No dataset ID, consent default, matching setting, campaign, financial record or intake database schema is changed by this repair.
+
+#### Live ingestion verified after repair
+
+- Fix commit `7c345a6` pushed to GitHub main; the public page loaded `pixel.js?v=20261212-consent-ready`.
+- On 12 December 2026, Meta Test Events for **15M Auto Care Website / 1407515504608359** showed **Receiving activity** from `www.business-web-center.com`.
+- Browser PageView was **Processed** at 23:53:52 and 23:54:15 (two separate consented page visits).
+- Browser Lead was **Processed** at 23:54:23, with event ID `washover-lead-d84f314f-a58c-4f77-8864-06ef262ba8aa`.
+- The page returned the original Santa Rosa reference and **Your existing request is confirmed. No second inquiry was created.** No additional customer inquiry was added by this retry.
+- Meta's expanded Lead details showed only the three configured custom parameters: `content_name: Washover inquiry`, `content_category: exterior`, `branch: santa-rosa`. It listed browser IP address/user agent; no name, phone, vehicle or notes were sent as event parameters.
+- This resolves the earlier unverified-ingestion limitation. PageView/Lead tracking is verified; paid campaign creation/launch, CAPI and spend changes remain outside this task. Test Events was left open for the owner; the temporary native Chrome diagnostic tab was closed while the original staff BWC tab remained open.
